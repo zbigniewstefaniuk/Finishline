@@ -14,7 +14,6 @@ export function DatePicker({
   value: Date
   onChange: (date: Date) => void
 }) {
-  const [today] = useState(() => new Date())
   const [isOpen, setIsOpen] = useState(true)
 
   return (
@@ -27,8 +26,6 @@ export function DatePicker({
           selected={value}
           defaultMonth={value}
           weekStartsOn={MONDAY}
-          endMonth={today}
-          disabled={{ after: today }}
           onSelect={(date) => {
             onChange(date)
             setIsOpen(false)

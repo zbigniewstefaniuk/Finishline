@@ -1,5 +1,6 @@
 import { ACTIVITIES, type ActivityType } from './activity'
-import { adventDay, type AdventCount, type AdventDoor } from './advent'
+import { adventDay, type AdventCopy } from './advent'
+import type { AdventLook, AdventOptions } from './advent-look'
 import { formatClock, formatDate, formatDistance, formatGrouped } from './format'
 import { formatPace, paceStyleOf } from './pace'
 import { MAX_SECONDARY_STATS, STAT_KEYS, type StatKey, type Workout } from './workout'
@@ -33,7 +34,7 @@ export type StickerOptions = {
   ink: StickerInk
   style: StickerStyle
   season: StickerSeason
-  adventCount: AdventCount
+  advent: AdventOptions
 }
 
 export type StickerStat = {
@@ -54,8 +55,9 @@ export type StickerData = {
 }
 
 export type AdventStickerData = {
-  count: AdventCount
-  door: AdventDoor
+  copy: AdventCopy
+  day: number
+  look: AdventLook
   ink: StickerInk
 }
 
@@ -106,6 +108,7 @@ export function describeStat({
         activity: workout.activity,
         meters: workout.distanceMeters,
         seconds: workout.durationSeconds,
+        pace: workout.pace,
       })
       return { value, unit: paceStyleOf(workout.activity).unit, label }
     }

@@ -1,7 +1,17 @@
-import { ACTIVITIES, type ActivityType } from '~/domain/activity'
-import { ADVENT_COUNTS, adventDoor, type AdventCount } from '~/domain/advent'
+import { ACTIVITIES, type ActivityType, type PaceStyle } from '~/domain/activity'
+import { adventCopy } from '~/domain/advent'
+import {
+  ADVENT_LAYOUTS,
+  DEFAULT_ADVENT_OPTIONS,
+  type AdventOptions,
+} from '~/domain/advent-look'
 import { formatClock, formatDistanceInput } from '~/domain/format'
-import { parseDistanceMeters, parseDuration, parseWholeNumber } from '~/domain/parse'
+import {
+  parseDistanceMeters,
+  parseDuration,
+  parsePace,
+  parseWholeNumber,
+} from '~/domain/parse'
 import {
   STICKER_STYLES,
   buildStickerData,
@@ -28,19 +38,26 @@ export const EDITOR_MODES = ['workout', 'advent'] as const
 
 export type EditorMode = (typeof EDITOR_MODES)[number]
 
-export type TextField = 'distance' | 'time' | 'heartRate' | 'calories' | 'elevation'
+export type TextField =
+  | 'distance'
+  | 'time'
+  | 'pace'
+  | 'heartRate'
+  | 'calories'
+  | 'elevation'
 
 export type EditorForm = {
   activity: ActivityType
   distance: string
   time: string
+  pace: string
   heartRate: string
   calories: string
   elevation: string
   date: Date
 }
 
-export type FilledField = 'activity' | 'date' | TextField
+export type FilledField = 'activity' | 'date' | Exclude<TextField, 'pace'>
 
 type Snapshot = {
   form: EditorForm
@@ -72,7 +89,7 @@ export type EditorAction =
   | { type: 'set-ink'; ink: StickerInk }
   | { type: 'set-style'; style: StickerStyle }
   | { type: 'set-season'; season: StickerSeason }
-  | { type: 'set-advent-count'; count: AdventCount }
+  | { type: 'set-advent'; options: Partial<AdventOptions> }
   | { type: 'swipe-preview'; gesture: SwipeGesture }
   | { type: 'select-preview-page'; index: number }
   | { type: 'set-mode'; mode: EditorMode }
@@ -103,7 +120,14 @@ const FIELD_ERRORS = {
   heartRate: 'Enter whole beats per minute, like 142',
   calories: 'Enter whole calories, like 412',
   elevation: 'Enter whole meters, like 512',
-} as const satisfies Record<TextField, string>
+} as const satisfies Record<Exclude<TextField, 'pace'>, string>
+
+const PACE_ERRORS = {
+  'per-100m': 'Use m:ss, like 1:55',
+  'per-500m': 'Use m:ss, like 2:04',
+  'per-km': 'Use m:ss, like 4:54',
+  speed: 'Enter km/h, like 28.4',
+} as const satisfies Record<PaceStyle, string>
 
 const DEFAULT_STICKER: StickerOptions = {
   stats: ['time', 'pace'],
@@ -112,7 +136,7 @@ const DEFAULT_STICKER: StickerOptions = {
   ink: 'light',
   style: 'minimal',
   season: 'off',
-  adventCount: 'day',
+  advent: DEFAULT_ADVENT_OPTIONS,
 }
 
 const FILL_ORDER: FilledField[] = [
@@ -128,14 +152,14 @@ const FILL_ORDER: FilledField[] = [
 function errorWhenInvalid({
   text,
   value,
-  field,
+  error,
 }: {
   text: string
   value: number | null
-  field: TextField
+  error: string
 }) {
   const isInvalid = text.trim() !== '' && value === null
-  return isInvalid ? FIELD_ERRORS[field] : undefined
+  return isInvalid ? error : undefined
 }
 
 export function readForm(form: EditorForm) {
@@ -144,6 +168,7 @@ export function readForm(form: EditorForm) {
     activity: form.activity,
   })
   const durationSeconds = parseDuration(form.time)
+  const pace = parsePace({ text: form.pace, activity: form.activity })
   const avgHeartRate = parseWholeNumber(form.heartRate)
   const calories = parseWholeNumber(form.calories)
   const elevationText = ACTIVITIES[form.activity].tracksElevation ? form.elevation : ''
@@ -152,26 +177,36 @@ export function readForm(form: EditorForm) {
     distance: errorWhenInvalid({
       text: form.distance,
       value: distanceMeters,
-      field: 'distance',
+      error: FIELD_ERRORS.distance,
     }),
-    time: errorWhenInvalid({ text: form.time, value: durationSeconds, field: 'time' }),
+    time: errorWhenInvalid({
+      text: form.time,
+      value: durationSeconds,
+      error: FIELD_ERRORS.time,
+    }),
+    pace: errorWhenInvalid({
+      text: form.pace,
+      value: pace,
+      error: PACE_ERRORS[ACTIVITIES[form.activity].pace],
+    }),
     heartRate: errorWhenInvalid({
       text: form.heartRate,
       value: avgHeartRate,
-      field: 'heartRate',
+      error: FIELD_ERRORS.heartRate,
     }),
     calories: errorWhenInvalid({
       text: form.calories,
       value: calories,
-      field: 'calories',
+      error: FIELD_ERRORS.calories,
     }),
     elevation: errorWhenInvalid({
       text: elevationText,
       value: elevationGainMeters,
-      field: 'elevation',
+      error: FIELD_ERRORS.elevation,
     }),
   }
   const hasOptionalErrors =
+    errors.pace !== undefined ||
     errors.heartRate !== undefined ||
     errors.calories !== undefined ||
     errors.elevation !== undefined
@@ -183,6 +218,7 @@ export function readForm(form: EditorForm) {
         activity: form.activity,
         distanceMeters,
         durationSeconds,
+        pace: pace ?? undefined,
         date: form.date,
         avgHeartRate: avgHeartRate ?? undefined,
         calories: calories ?? undefined,
@@ -196,6 +232,7 @@ function blankForm(today: Date): EditorForm {
     activity: 'pool-swim',
     distance: '',
     time: '',
+    pace: '',
     heartRate: '',
     calories: '',
     elevation: '',
@@ -203,12 +240,15 @@ function blankForm(today: Date): EditorForm {
   }
 }
 
-export function createEditorState(today = new Date()): EditorState {
+export function createEditorState({
+  today = new Date(),
+  advent = DEFAULT_ADVENT_OPTIONS,
+}: { today?: Date; advent?: AdventOptions } = {}): EditorState {
   const form: EditorForm = { ...blankForm(today), distance: '1250', time: '49:05' }
   return {
     mode: 'workout',
     form,
-    sticker: DEFAULT_STICKER,
+    sticker: { ...DEFAULT_STICKER, advent },
     background: 'dark',
     lastWorkout: readForm(form).workout,
     notice: null,
@@ -222,10 +262,15 @@ export function stickerSourceOf({
   lastWorkout,
 }: EditorState): StickerSource | null {
   if (mode === 'advent') {
-    const { adventCount: count, ink } = sticker
+    const { count, language, ...look } = sticker.advent
     return {
       kind: 'advent',
-      data: { count, ink, door: adventDoor({ count, date: form.date }) },
+      data: {
+        copy: adventCopy({ count, date: form.date, language }),
+        day: form.date.getDate(),
+        look,
+        ink: sticker.ink,
+      },
     }
   }
   if (!lastWorkout) return null
@@ -236,7 +281,7 @@ export function stickerSourceOf({
 }
 
 function previewPageIndex({ mode, sticker }: EditorState) {
-  if (mode === 'advent') return ADVENT_COUNTS.indexOf(sticker.adventCount)
+  if (mode === 'advent') return ADVENT_LAYOUTS.indexOf(sticker.advent.layout)
   return STICKER_STYLES.indexOf(sticker.style)
 }
 
@@ -249,7 +294,8 @@ function selectPreviewPage({
 }): StickerOptions {
   const { sticker } = state
   if (state.mode === 'advent') {
-    return { ...sticker, adventCount: ADVENT_COUNTS[index] ?? sticker.adventCount }
+    const layout = ADVENT_LAYOUTS[index] ?? sticker.advent.layout
+    return { ...sticker, advent: { ...sticker.advent, layout } }
   }
   return { ...sticker, style: STICKER_STYLES[index] ?? sticker.style }
 }
@@ -278,7 +324,8 @@ function switchActivity({
   const meters = parseDistanceMeters({ text: form.distance, activity: form.activity })
   const distance =
     meters === null ? form.distance : formatDistanceInput({ meters, activity })
-  return { ...form, activity, distance }
+  const sharesPaceStyle = ACTIVITIES[activity].pace === ACTIVITIES[form.activity].pace
+  return { ...form, activity, distance, pace: sharesPaceStyle ? form.pace : '' }
 }
 
 function changeActivity({
@@ -338,7 +385,7 @@ function applyScan({ state, scan }: { state: EditorState; scan: WorkoutScan }) {
   return {
     ...withForm({
       state: { ...state, sticker: switched.sticker },
-      form: { ...switched.form, ...values },
+      form: { ...switched.form, pace: '', ...values },
     }),
     mode: 'workout',
     notice: { kind: 'filled', fields, previous: snapshotOf(state) },
@@ -349,7 +396,7 @@ function startNew({ state, today }: { state: EditorState; today: Date }): Editor
   return {
     mode: state.mode,
     form: blankForm(today),
-    sticker: DEFAULT_STICKER,
+    sticker: { ...DEFAULT_STICKER, advent: state.sticker.advent },
     background: state.background,
     lastWorkout: null,
     notice: { kind: 'started-new', previous: snapshotOf(state) },
@@ -403,8 +450,9 @@ function edit({
     case 'set-season': {
       return { ...state, sticker: { ...state.sticker, season: action.season } }
     }
-    case 'set-advent-count': {
-      return { ...state, sticker: { ...state.sticker, adventCount: action.count } }
+    case 'set-advent': {
+      const advent = { ...state.sticker.advent, ...action.options }
+      return { ...state, sticker: { ...state.sticker, advent } }
     }
     case 'swipe-preview': {
       const step = action.gesture === 'swipe-left' ? 1 : -1
@@ -446,7 +494,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'set-ink':
     case 'set-style':
     case 'set-season':
-    case 'set-advent-count':
+    case 'set-advent':
     case 'swipe-preview':
     case 'select-preview-page': {
       return { ...edit({ state, action }), notice: null }

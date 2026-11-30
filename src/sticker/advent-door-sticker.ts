@@ -1,16 +1,20 @@
 import type { AdventStickerData } from '~/domain/sticker-data'
+import {
+  paletteColors,
+  captionText,
+  kickerText,
+  numberText,
+  roundedRectPath,
+  shape,
+} from './advent-drawing'
 import { SNOW_MARGIN, snowBlocks, snowCapPath } from './snow'
 import {
-  FONT_WEIGHT,
-  INK_COLORS,
   OPACITY,
   STICKER_PADDING,
-  measureText,
   textBlock,
   type Block,
   type MeasuredText,
   type StickerLayout,
-  type TextSpec,
 } from './sticker-drawing'
 
 const DOOR = {
@@ -19,54 +23,23 @@ const DOOR = {
   radius: 20,
   lineWidth: 1.75,
   paddingY: 24,
+  numberSize: 120,
   numberInset: 16,
   snowInset: 7,
   snowDepth: 1.35,
 } as const
 
-const TEXT = {
-  top: {
-    size: 11,
-    lineHeight: 13,
-    weight: FONT_WEIGHT.semiBold,
-    tracking: 0.28,
-    opacity: OPACITY.full,
-  },
-  number: {
-    size: 120,
-    lineHeight: 100,
-    weight: FONT_WEIGHT.extraBold,
-    tracking: -0.05,
-    opacity: OPACITY.full,
-  },
-  bottom: {
-    size: 11,
-    lineHeight: 13,
-    weight: FONT_WEIGHT.semiBold,
-    tracking: 0.24,
-    opacity: OPACITY.label,
-  },
-} as const satisfies Record<string, TextSpec>
-
-function fittedNumber(text: string) {
-  const measured = measureText([{ text, spec: TEXT.number }])
-  const maxWidth = DOOR.width - DOOR.numberInset * 2
-  if (measured.width <= maxWidth) return measured
-  const scale = maxWidth / measured.width
-  const spec = {
-    ...TEXT.number,
-    size: TEXT.number.size * scale,
-    lineHeight: TEXT.number.lineHeight * scale,
-  }
-  return measureText([{ text, spec }])
-}
-
 export function layoutAdventDoorSticker(data: AdventStickerData): StickerLayout {
-  const top = measureText([{ text: data.door.top.toUpperCase(), spec: TEXT.top }])
-  const number = fittedNumber(data.door.number)
-  const bottom = measureText([
-    { text: data.door.bottom.toUpperCase(), spec: TEXT.bottom },
-  ])
+  const colors = paletteColors({ palette: data.look.palette, ink: data.ink })
+  const { typeface } = data.look
+  const top = kickerText(data.copy.kicker)
+  const number = numberText({
+    text: data.copy.number,
+    typeface,
+    size: DOOR.numberSize,
+    maxWidth: DOOR.width - DOOR.numberInset * 2,
+  })
+  const bottom = captionText({ text: data.copy.caption, typeface })
 
   const doorX = SNOW_MARGIN.side + STICKER_PADDING
   const doorY = SNOW_MARGIN.top
@@ -77,24 +50,27 @@ export function layoutAdventDoorSticker(data: AdventStickerData): StickerLayout 
   const strokeInset = DOOR.lineWidth / 2
 
   const blocks: Block[] = [
-    ...snowBlocks({ width, height }),
-    {
-      kind: 'frame',
+    shape({
       id: 'door',
-      x: doorX + strokeInset,
-      y: doorY + strokeInset,
-      width: DOOR.width - DOOR.lineWidth,
-      height: DOOR.height - DOOR.lineWidth,
-      radius: DOOR.radius,
+      d: roundedRectPath({
+        x: doorX + strokeInset,
+        y: doorY + strokeInset,
+        width: DOOR.width - DOOR.lineWidth,
+        height: DOOR.height - DOOR.lineWidth,
+        radius: DOOR.radius,
+      }),
+      fill: 'paper',
+      stroke: 'ink',
       lineWidth: DOOR.lineWidth,
-    },
+    }),
     {
-      kind: 'fill-path',
+      kind: 'shape',
       id: 'door-snow',
       x: doorX + DOOR.snowInset,
       y: doorY + strokeInset,
       d: snowCapPath({ width: DOOR.width - DOOR.snowInset * 2, depth: DOOR.snowDepth }),
       opacity: OPACITY.full,
+      fill: 'ink',
     },
     textBlock({ id: 'door-top', text: top, x: centered(top), y: doorY + DOOR.paddingY }),
     textBlock({
@@ -111,5 +87,13 @@ export function layoutAdventDoorSticker(data: AdventStickerData): StickerLayout 
     }),
   ]
 
-  return { width, height, ink: INK_COLORS[data.ink], blocks }
+  return {
+    width,
+    height,
+    ink: colors.ink,
+    accent: colors.accent,
+    paper: colors.paper,
+    blocks,
+    loose: snowBlocks({ width, height, tone: 'accent' }),
+  }
 }

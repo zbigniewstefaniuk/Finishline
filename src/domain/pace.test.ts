@@ -37,6 +37,20 @@ describe('formatPace', () => {
   })
 })
 
+describe('formatPace with a reported pace', () => {
+  it('shows the reported pace instead of deriving it from distance and time', () => {
+    expect(
+      formatPace({ activity: 'pool-swim', meters: 1250, seconds: 2945, pace: 115 }),
+    ).toBe('1:55')
+  })
+
+  it('shows a reported speed with one decimal', () => {
+    expect(
+      formatPace({ activity: 'ride', meters: 42_600, seconds: 5290, pace: 31 }),
+    ).toBe('31.0')
+  })
+})
+
 describe('paceStyleOf', () => {
   it('labels ride pace as speed', () => {
     expect(paceStyleOf('ride')).toEqual({ label: 'Speed', unit: 'km/h' })

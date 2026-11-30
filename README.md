@@ -24,10 +24,13 @@ screenshots are read on your device, nothing is uploaded.
 
 - **7 layouts**: minimal, strip, editorial, grid, stack, caption, race bib
 - **Season badge**: Advent adds a snow-capped "Advent · Day N" badge and falling snow
-- **Advent mode**: a sport-free sticker, a snowy calendar door with the Advent day or a
-  countdown to Christmas
+- **Advent mode**: a sport-free sticker with the Advent day or a countdown to Christmas, in six
+  layouts (door, bauble, gift tag, wreath, stamp, bow), five colourways, sans or serif numbers, an
+  optional cut-out edge and Polish or English text; Shuffle draws a new look and the app remembers
+  it for tomorrow
 - **9 sports**: run, trail run, walk, hike, ride, ski, row, pool swim, open water
-- **The right pace per sport**: `/km`, `/100m`, `/500m` split or `km/h`
+- **The right pace per sport**: `/km`, `/100m`, `/500m` split or `km/h`, worked out from
+  distance and time or typed in (a swim with rests at the wall)
 - **Screenshot import** with on-device OCR (Tesseract.js, loaded on first use)
 - **Copy or share**, with a download fallback where the browser can't share files
 

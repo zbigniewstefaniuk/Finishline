@@ -4,6 +4,7 @@ export type Workout = {
   activity: ActivityType
   distanceMeters: number
   durationSeconds: number
+  pace?: number
   date: Date
   avgHeartRate?: number
   calories?: number
