@@ -1,6 +1,9 @@
+import { RiShuffleLine } from '@remixicon/react'
 import type { Dispatch } from 'react'
+import { Button } from '~/components/ui/button'
 import { FieldLegend, FieldSet } from '~/components/ui/field'
 import { ADVENT_COUNTS, type AdventCount } from '~/domain/advent'
+import { shuffledAdventLook, type AdventOptions } from '~/domain/advent-look'
 import { ChoiceChips } from './choice-chips'
 import { DateField } from './date-field'
 import { EditorNoticeBanner } from './editor-notice'
@@ -9,19 +12,19 @@ import { FieldRow } from './field-row'
 
 const ADVENT_DATE_INPUT_ID = 'advent-date'
 
-export const COUNT_LABELS = {
+const COUNT_LABELS = {
   day: 'Day',
   countdown: 'Countdown',
 } as const satisfies Record<AdventCount, string>
 
 export function AdventFields({
   date,
-  count,
+  options,
   notice,
   dispatch,
 }: {
   date: Date
-  count: AdventCount
+  options: AdventOptions
   notice: EditorNotice | null
   dispatch: Dispatch<EditorAction>
 }) {
@@ -38,14 +41,29 @@ export function AdventFields({
           onChange={(picked) => dispatch({ type: 'set-date', date: picked })}
         />
       </FieldRow>
-      <FieldRow label="Number" hasSeparator={false}>
+      <FieldRow label="Number" hasSeparator>
         <ChoiceChips
           values={ADVENT_COUNTS}
           labels={COUNT_LABELS}
-          value={count}
+          value={options.count}
           label="Door number"
-          onChange={(picked) => dispatch({ type: 'set-advent-count', count: picked })}
+          onChange={(count) => dispatch({ type: 'set-advent', options: { count } })}
         />
+      </FieldRow>
+      <FieldRow label="Look" hasSeparator={false}>
+        <Button
+          variant="secondary"
+          className="h-9 px-3 text-base font-medium"
+          onClick={() =>
+            dispatch({
+              type: 'set-advent',
+              options: shuffledAdventLook({ options, random: Math.random }),
+            })
+          }
+        >
+          <RiShuffleLine data-icon="inline-start" aria-hidden="true" />
+          Shuffle
+        </Button>
       </FieldRow>
     </FieldSet>
   )

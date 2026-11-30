@@ -1,4 +1,4 @@
-import type { Block } from './sticker-drawing'
+import type { Block, Tone } from './sticker-drawing'
 
 type Point = { x: number; y: number }
 
@@ -116,36 +116,54 @@ function flakeBlock({
   id,
   x,
   y,
+  tone,
 }: {
   flake: FlakeShape
   id: string
   x: number
   y: number
+  tone: Tone
 }): Block {
   if (flake.shape === 'dot') {
     return {
-      kind: 'fill-path',
+      kind: 'shape',
       id,
       x,
       y,
       d: dotPath(flake.radius),
       opacity: flake.opacity,
+      fill: tone,
     }
   }
   return {
-    kind: 'stroke-path',
+    kind: 'shape',
     id,
     x,
     y,
     d: snowflakePath(flake.radius),
     opacity: flake.opacity,
+    stroke: tone,
     lineWidth: SNOWFLAKE.lineWidth,
   }
 }
 
-export function snowBlocks({ width, height }: { width: number; height: number }) {
+export function snowBlocks({
+  width,
+  height,
+  tone = 'ink',
+}: {
+  width: number
+  height: number
+  tone?: Tone
+}) {
   const top = TOP_SNOW.map((flake, index) =>
-    flakeBlock({ flake, id: `snow-top-${index}`, x: flake.across * width, y: flake.top }),
+    flakeBlock({
+      flake,
+      id: `snow-top-${index}`,
+      x: flake.across * width,
+      y: flake.top,
+      tone,
+    }),
   )
   const side = SIDE_SNOW.map((flake, index) =>
     flakeBlock({
@@ -153,6 +171,7 @@ export function snowBlocks({ width, height }: { width: number; height: number })
       id: `snow-side-${index}`,
       x: flake.edge === 'left' ? flake.inset : width - flake.inset,
       y: flake.down * height,
+      tone,
     }),
   )
   return [...top, ...side]

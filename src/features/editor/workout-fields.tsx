@@ -5,7 +5,6 @@ import { Input } from '~/components/ui/input'
 import { ACTIVITIES } from '~/domain/activity'
 import { formatPace, paceStyleOf } from '~/domain/pace'
 import type { Workout } from '~/domain/workout'
-import { cn } from '~/lib/utils'
 import { DateField } from './date-field'
 import { EditorNoticeBanner } from './editor-notice'
 import type {
@@ -22,6 +21,7 @@ type InputMode = HTMLAttributes<HTMLInputElement>['inputMode']
 const WORKOUT_INPUT_IDS = {
   distance: 'workout-distance',
   time: 'workout-time',
+  pace: 'workout-pace',
   date: 'workout-date',
   heartRate: 'workout-heart-rate',
   calories: 'workout-calories',
@@ -76,7 +76,8 @@ export function WorkoutFields({
 }) {
   const distanceUnit = ACTIVITIES[form.activity].distanceUnit
   const paceStyle = paceStyleOf(form.activity)
-  const pace = workout
+  const isSpeed = ACTIVITIES[form.activity].pace === 'speed'
+  const autoPace = workout
     ? formatPace({
         activity: workout.activity,
         meters: workout.distanceMeters,
@@ -179,16 +180,22 @@ export function WorkoutFields({
           />
         </FieldRow>
       ) : null}
-      <FieldRow label={paceStyle.label} unit={paceStyle.unit} hasSeparator={false}>
-        <Badge variant="secondary">Auto</Badge>
-        <span
-          className={cn(
-            'text-base font-medium tabular-nums',
-            workout === null && 'text-muted-foreground',
-          )}
-        >
-          {pace}
-        </span>
+      <FieldRow
+        label={paceStyle.label}
+        htmlFor={WORKOUT_INPUT_IDS.pace}
+        unit={paceStyle.unit}
+        error={errors.pace}
+        hasSeparator={false}
+      >
+        {form.pace.trim() === '' ? <Badge variant="secondary">Auto</Badge> : null}
+        <NumberInput
+          field="pace"
+          isInvalid={errors.pace !== undefined}
+          value={form.pace}
+          placeholder={autoPace}
+          inputMode={isSpeed ? 'decimal' : 'text'}
+          dispatch={dispatch}
+        />
       </FieldRow>
     </FieldSet>
   )

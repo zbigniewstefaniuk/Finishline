@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_ADVENT_OPTIONS } from '~/domain/advent-look'
 import {
   createEditorState,
   editorReducer,
@@ -11,12 +12,12 @@ import {
 const TODAY = new Date(2026, 10, 22)
 
 function apply(...actions: EditorAction[]): EditorState {
-  return actions.reduce(editorReducer, createEditorState(TODAY))
+  return actions.reduce(editorReducer, createEditorState({ today: TODAY }))
 }
 
 describe('editorReducer', () => {
   it('starts from the spec sample: 1,250 m pool swim in 49:05 with time and pace', () => {
-    const state = createEditorState(TODAY)
+    const state = createEditorState({ today: TODAY })
     expect(state.lastWorkout).toEqual({
       activity: 'pool-swim',
       distanceMeters: 1250,
@@ -50,7 +51,7 @@ describe('editorReducer', () => {
   })
 
   it('keeps the last valid workout while a field is mid-edit', () => {
-    const before = createEditorState(TODAY)
+    const before = createEditorState({ today: TODAY })
     const state = editorReducer(before, {
       type: 'set-field',
       field: 'time',
@@ -95,7 +96,7 @@ describe('editorReducer', () => {
       ink: 'dark',
       style: 'editorial',
       season: 'advent',
-      adventCount: 'day',
+      advent: DEFAULT_ADVENT_OPTIONS,
     })
   })
 })
@@ -116,6 +117,7 @@ describe('screenshot scan', () => {
       activity: 'trail-run',
       distance: '12.41',
       time: '1:18:42',
+      pace: '',
       heartRate: '152',
       calories: '',
       elevation: '845',
@@ -145,7 +147,7 @@ describe('screenshot scan', () => {
   })
 
   it('reports a screenshot with nothing usable and leaves the form alone', () => {
-    const before = createEditorState(TODAY)
+    const before = createEditorState({ today: TODAY })
     const state = editorReducer(before, { type: 'apply-scan', scan: {} })
     expect(state.form).toBe(before.form)
     expect(state.notice).toEqual({ kind: 'nothing-found' })
@@ -210,6 +212,7 @@ describe('start new', () => {
       activity: 'pool-swim',
       distance: '',
       time: '',
+      pace: '',
       heartRate: '',
       calories: '',
       elevation: '',
@@ -222,7 +225,7 @@ describe('start new', () => {
       ink: 'light',
       style: 'minimal',
       season: 'off',
-      adventCount: 'day',
+      advent: DEFAULT_ADVENT_OPTIONS,
     })
     expect(state.background).toBe('light')
     expect(state.lastWorkout).toBeNull()
@@ -255,7 +258,7 @@ describe('start new', () => {
 })
 
 describe('readForm', () => {
-  const form = createEditorState(TODAY).form
+  const form = createEditorState({ today: TODAY }).form
 
   it('treats empty optional fields as absent, not invalid', () => {
     expect(readForm(form).errors).toEqual({
@@ -293,24 +296,100 @@ describe('readForm', () => {
   })
 })
 
+describe('manual pace', () => {
+  function stickerPace(state: EditorState) {
+    const source = stickerSourceOf(state)
+    if (source?.kind !== 'workout') return undefined
+    return source.data.stats.find((stat) => stat.label === 'Pace')?.value
+  }
+
+  it('uses the typed pace on the sticker instead of the one from distance and time', () => {
+    const state = apply({ type: 'set-field', field: 'pace', value: '1:55' })
+    expect(state.lastWorkout?.pace).toBe(115)
+    expect(stickerPace(state)).toBe('1:55')
+  })
+
+  it('goes back to the derived pace once the field is cleared', () => {
+    const state = apply(
+      { type: 'set-field', field: 'pace', value: '1:55' },
+      { type: 'set-field', field: 'pace', value: '' },
+    )
+    expect(stickerPace(state)).toBe('3:56')
+  })
+
+  it('explains an invalid pace in the units of the sport and keeps the last sticker', () => {
+    const before = createEditorState({ today: TODAY })
+    const swim = editorReducer(before, { type: 'set-field', field: 'pace', value: '115' })
+    expect(readForm(swim.form).errors.pace).toBe('Use m:ss, like 1:55')
+    expect(swim.lastWorkout).toBe(before.lastWorkout)
+    const ride = apply(
+      { type: 'set-activity', activity: 'ride' },
+      { type: 'set-field', field: 'pace', value: 'fast' },
+    )
+    expect(readForm(ride.form).errors.pace).toBe('Enter km/h, like 28.4')
+  })
+
+  it('keeps the pace for a sport with the same pace unit and clears it otherwise', () => {
+    const typed = apply({ type: 'set-field', field: 'pace', value: '1:55' })
+    const openWater = editorReducer(typed, {
+      type: 'set-activity',
+      activity: 'open-water-swim',
+    })
+    expect(openWater.form.pace).toBe('1:55')
+    expect(
+      editorReducer(typed, { type: 'set-activity', activity: 'run' }).form.pace,
+    ).toBe('')
+  })
+
+  it('clears a typed pace when a screenshot fills a new workout', () => {
+    const state = apply(
+      { type: 'set-field', field: 'pace', value: '1:55' },
+      { type: 'apply-scan', scan: { distanceMeters: 1500, durationSeconds: 2700 } },
+    )
+    expect(state.form.pace).toBe('')
+    expect(stickerPace(state)).toBe('3:00')
+  })
+})
+
 describe('advent mode', () => {
   const SEVENTH = new Date(2026, 11, 7)
 
-  it('turns the date into an Advent door with the picked count and ink', () => {
+  it('turns the date into Advent copy with the picked count, look, language and ink', () => {
     const state = apply(
       { type: 'set-mode', mode: 'advent' },
       { type: 'set-date', date: SEVENTH },
       { type: 'set-ink', ink: 'dark' },
-      { type: 'set-advent-count', count: 'countdown' },
+      {
+        type: 'set-advent',
+        options: { count: 'countdown', layout: 'stamp', palette: 'fir', language: 'en' },
+      },
     )
     expect(stickerSourceOf(state)).toEqual({
       kind: 'advent',
       data: {
-        count: 'countdown',
+        copy: {
+          kicker: 'Christmas in',
+          number: '18',
+          caption: 'days',
+          dayLabel: 'Christmas in',
+          footer: 'Christmas in',
+          special: null,
+        },
+        day: 7,
+        look: { layout: 'stamp', palette: 'fir', typeface: 'sans', hasOutline: true },
         ink: 'dark',
-        door: { top: 'Christmas in', number: '18', bottom: 'Days' },
       },
     })
+  })
+
+  it('starts from a saved look', () => {
+    const saved = {
+      ...DEFAULT_ADVENT_OPTIONS,
+      layout: 'wreath',
+      palette: 'berry',
+    } as const
+    const state = createEditorState({ today: SEVENTH, advent: saved })
+    expect(state.sticker.advent).toEqual(saved)
   })
 
   it('needs no workout to show a sticker', () => {
@@ -321,13 +400,13 @@ describe('advent mode', () => {
     expect(stickerSourceOf(state)?.kind).toBe('advent')
   })
 
-  it('swipes between the counts in Advent and between the styles for a workout', () => {
+  it('swipes between the layouts in Advent and between the styles for a workout', () => {
     const advent = apply(
       { type: 'set-mode', mode: 'advent' },
       { type: 'swipe-preview', gesture: 'swipe-left' },
       { type: 'swipe-preview', gesture: 'swipe-left' },
     )
-    expect(advent.sticker.adventCount).toBe('countdown')
+    expect(advent.sticker.advent.layout).toBe('tag')
     expect(advent.sticker.style).toBe('minimal')
 
     const workout = apply(
@@ -340,9 +419,9 @@ describe('advent mode', () => {
   it('picks a page from the preview dots in the current mode', () => {
     const advent = apply(
       { type: 'set-mode', mode: 'advent' },
-      { type: 'select-preview-page', index: 1 },
+      { type: 'select-preview-page', index: 4 },
     )
-    expect(advent.sticker.adventCount).toBe('countdown')
+    expect(advent.sticker.advent.layout).toBe('stamp')
     expect(advent.sticker.style).toBe('minimal')
 
     const workout = apply({ type: 'select-preview-page', index: 2 })
@@ -351,8 +430,13 @@ describe('advent mode', () => {
 
   it('keeps the mode on New and goes back to the workout after a screenshot', () => {
     const advent = apply({ type: 'set-mode', mode: 'advent' })
-    const started = editorReducer(advent, { type: 'start-new', today: SEVENTH })
+    const restyled = editorReducer(advent, {
+      type: 'set-advent',
+      options: { layout: 'bow', palette: 'burgundy' },
+    })
+    const started = editorReducer(restyled, { type: 'start-new', today: SEVENTH })
     expect(started.mode).toBe('advent')
+    expect(started.sticker.advent).toEqual(restyled.sticker.advent)
 
     const scanned = editorReducer(advent, {
       type: 'apply-scan',

@@ -16,8 +16,9 @@ import { statLabel, type StickerOptions } from '~/domain/sticker-data'
 import type { Workout } from '~/domain/workout'
 import type { EditorAction, EditorMode } from './editor-state'
 import {
+  ADVENT_LAYOUT_LABELS,
   AdventOptionsSection,
-  INK_LABELS,
+  PALETTE_LABELS,
   SEASON_LABELS,
   STYLE_LABELS,
   StickerOptionsSection,
@@ -32,7 +33,10 @@ function summaryOf({
   options: StickerOptions
   activity: ActivityType
 }) {
-  if (mode === 'advent') return `${INK_LABELS[options.ink]} ink`
+  if (mode === 'advent') {
+    const { layout, palette } = options.advent
+    return `${ADVENT_LAYOUT_LABELS[layout]} · ${PALETTE_LABELS[palette]}`
+  }
   const stats = options.stats.map((stat) => statLabel({ stat, activity }))
   const shown = options.showsDate ? [...stats, 'Date'] : stats
   const details = shown.length > 0 ? shown.join(', ') : 'No stats'
@@ -85,7 +89,11 @@ export function OptionsDrawer({
         </DrawerHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-4">
           {mode === 'advent' ? (
-            <AdventOptionsSection ink={options.ink} dispatch={dispatch} />
+            <AdventOptionsSection
+              advent={options.advent}
+              ink={options.ink}
+              dispatch={dispatch}
+            />
           ) : (
             <StickerOptionsSection
               options={options}

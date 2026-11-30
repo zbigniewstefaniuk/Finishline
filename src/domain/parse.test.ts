@@ -3,8 +3,23 @@ import {
   parseDecimal,
   parseDistanceMeters,
   parseDuration,
+  parsePace,
   parseWholeNumber,
 } from './parse'
+
+describe('parsePace', () => {
+  it('reads a clock pace for a swim', () => {
+    expect(parsePace({ text: '1:55', activity: 'pool-swim' })).toBe(115)
+  })
+
+  it('reads a decimal speed for a ride', () => {
+    expect(parsePace({ text: '28,4', activity: 'ride' })).toBe(28.4)
+  })
+
+  it('refuses a bare number as a swim pace', () => {
+    expect(parsePace({ text: '115', activity: 'pool-swim' })).toBeNull()
+  })
+})
 
 describe('parseDuration', () => {
   it('reads minutes and seconds', () => {

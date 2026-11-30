@@ -9,7 +9,18 @@ import {
 } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { Toggle } from '~/components/ui/toggle'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { ACTIVITIES, type ActivityType } from '~/domain/activity'
+import { STICKER_LANGUAGES, type StickerLanguage } from '~/domain/advent'
+import {
+  ADVENT_LAYOUTS,
+  ADVENT_PALETTES,
+  ADVENT_TYPEFACES,
+  type AdventLayout,
+  type AdventOptions,
+  type AdventPalette,
+  type AdventTypeface,
+} from '~/domain/advent-look'
 import { formatList } from '~/domain/format'
 import {
   STICKER_INKS,
@@ -24,13 +35,14 @@ import {
   type StickerStyle,
 } from '~/domain/sticker-data'
 import { MAX_SECONDARY_STATS, statsFor, type Workout } from '~/domain/workout'
+import { paletteColors } from '~/sticker/advent-drawing'
 import { ChoiceChips } from './choice-chips'
 import type { EditorAction } from './editor-state'
 import { FieldRow, blurOnEnter } from './field-row'
 
 const STICKER_TITLE_INPUT_ID = 'sticker-title'
 
-export const INK_LABELS = {
+const INK_LABELS = {
   light: 'Light',
   dark: 'Dark',
 } as const satisfies Record<StickerInk, string>
@@ -49,6 +61,40 @@ export const STYLE_LABELS = {
   caption: 'Caption',
   bib: 'Race bib',
 } as const satisfies Record<StickerStyle, string>
+
+export const ADVENT_LAYOUT_LABELS = {
+  door: 'Door',
+  bauble: 'Bauble',
+  tag: 'Gift tag',
+  wreath: 'Wreath',
+  stamp: 'Stamp',
+  bow: 'Bow',
+} as const satisfies Record<AdventLayout, string>
+
+export const PALETTE_LABELS = {
+  snow: 'Snow',
+  fir: 'Fir',
+  burgundy: 'Burgundy',
+  frost: 'Frost',
+  berry: 'Berry',
+} as const satisfies Record<AdventPalette, string>
+
+const TYPEFACE_LABELS = {
+  sans: 'Sans',
+  serif: 'Serif',
+} as const satisfies Record<AdventTypeface, string>
+
+const LANGUAGE_LABELS = {
+  pl: 'Polski',
+  en: 'English',
+} as const satisfies Record<StickerLanguage, string>
+
+const CUT_OUT_CHOICES = ['on', 'off'] as const
+
+const CUT_OUT_LABELS = {
+  on: 'On',
+  off: 'Off',
+} as const satisfies Record<(typeof CUT_OUT_CHOICES)[number], string>
 
 function chipHint({ isFull, missing }: { isFull: boolean; missing: string[] }) {
   if (isFull) return 'Three stats is the most that fits on the sticker.'
@@ -104,16 +150,110 @@ function InkField({
   )
 }
 
+function PaletteChips({
+  palette,
+  ink,
+  onChange,
+}: {
+  palette: AdventPalette
+  ink: StickerInk
+  onChange: (palette: AdventPalette) => void
+}) {
+  return (
+    <ToggleGroup
+      aria-label="Sticker colours"
+      variant="outline"
+      className="flex-wrap"
+      value={[palette]}
+      onValueChange={(next: unknown[]) => {
+        const picked = ADVENT_PALETTES.find((option) => next.includes(option))
+        if (picked) onChange(picked)
+      }}
+    >
+      {ADVENT_PALETTES.map((option) => {
+        const colors = paletteColors({ palette: option, ink })
+        return (
+          <ToggleGroupItem key={option} value={option} className="h-9 gap-2 px-3.5">
+            <span
+              aria-hidden="true"
+              className="flex size-4 items-center justify-center rounded-full ring-1 ring-border"
+              style={{ backgroundColor: colors.paper ?? 'transparent' }}
+            >
+              <span
+                className="size-2 rounded-full"
+                style={{ backgroundColor: colors.ink }}
+              />
+            </span>
+            {PALETTE_LABELS[option]}
+          </ToggleGroupItem>
+        )
+      })}
+    </ToggleGroup>
+  )
+}
+
 export function AdventOptionsSection({
+  advent,
   ink,
   dispatch,
 }: {
+  advent: AdventOptions
   ink: StickerInk
   dispatch: Dispatch<EditorAction>
 }) {
+  const set = (options: Partial<AdventOptions>) =>
+    dispatch({ type: 'set-advent', options })
   return (
     <FieldSet className="mt-5 gap-0">
-      <InkField ink={ink} hasSeparator={false} dispatch={dispatch} />
+      <Field className="gap-2.5 border-b border-border pb-3.5">
+        <FieldTitle className="text-base font-normal">Layout</FieldTitle>
+        <ChoiceChips
+          values={ADVENT_LAYOUTS}
+          labels={ADVENT_LAYOUT_LABELS}
+          value={advent.layout}
+          label="Advent layout"
+          onChange={(layout) => set({ layout })}
+        />
+      </Field>
+      <Field className="gap-2.5 border-b border-border py-3.5">
+        <FieldTitle className="text-base font-normal">Colours</FieldTitle>
+        <PaletteChips
+          palette={advent.palette}
+          ink={ink}
+          onChange={(palette) => set({ palette })}
+        />
+      </Field>
+      {advent.palette === 'snow' ? (
+        <InkField ink={ink} hasSeparator dispatch={dispatch} />
+      ) : (
+        <FieldRow label="Cut-out edge" hasSeparator>
+          <ChoiceChips
+            values={CUT_OUT_CHOICES}
+            labels={CUT_OUT_LABELS}
+            value={advent.hasOutline ? 'on' : 'off'}
+            label="Cut-out edge"
+            onChange={(choice) => set({ hasOutline: choice === 'on' })}
+          />
+        </FieldRow>
+      )}
+      <FieldRow label="Type" hasSeparator>
+        <ChoiceChips
+          values={ADVENT_TYPEFACES}
+          labels={TYPEFACE_LABELS}
+          value={advent.typeface}
+          label="Number typeface"
+          onChange={(typeface) => set({ typeface })}
+        />
+      </FieldRow>
+      <FieldRow label="Language" hasSeparator={false}>
+        <ChoiceChips
+          values={STICKER_LANGUAGES}
+          labels={LANGUAGE_LABELS}
+          value={advent.language}
+          label="Sticker language"
+          onChange={(language) => set({ language })}
+        />
+      </FieldRow>
     </FieldSet>
   )
 }

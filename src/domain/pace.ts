@@ -14,19 +14,13 @@ export function paceStyleOf(activity: ActivityType) {
   return PACE_STYLES[ACTIVITIES[activity].pace]
 }
 
-function clockPer({
-  meters,
-  seconds,
-  perMeters,
-}: {
-  meters: number
-  seconds: number
-  perMeters: number
-}) {
-  return formatClock(seconds / (meters / perMeters))
-}
+const PACE_METERS = {
+  'per-100m': UNITS.swimPaceMeters,
+  'per-500m': UNITS.rowSplitMeters,
+  'per-km': UNITS.metersPerKm,
+} as const satisfies Record<Exclude<PaceStyle, 'speed'>, number>
 
-export function formatPace({
+function derivedPace({
   activity,
   meters,
   seconds,
@@ -35,19 +29,24 @@ export function formatPace({
   meters: number
   seconds: number
 }) {
-  switch (ACTIVITIES[activity].pace) {
-    case 'per-100m': {
-      return clockPer({ meters, seconds, perMeters: UNITS.swimPaceMeters })
-    }
-    case 'per-500m': {
-      return clockPer({ meters, seconds, perMeters: UNITS.rowSplitMeters })
-    }
-    case 'per-km': {
-      return clockPer({ meters, seconds, perMeters: UNITS.metersPerKm })
-    }
-    case 'speed': {
-      const hours = seconds / UNITS.secondsPerHour
-      return (meters / UNITS.metersPerKm / hours).toFixed(SPEED_DECIMALS)
-    }
-  }
+  const style = ACTIVITIES[activity].pace
+  if (style === 'speed')
+    return meters / UNITS.metersPerKm / (seconds / UNITS.secondsPerHour)
+  return seconds / (meters / PACE_METERS[style])
+}
+
+export function formatPace({
+  activity,
+  meters,
+  seconds,
+  pace,
+}: {
+  activity: ActivityType
+  meters: number
+  seconds: number
+  pace?: number
+}) {
+  const value = pace ?? derivedPace({ activity, meters, seconds })
+  const isSpeed = ACTIVITIES[activity].pace === 'speed'
+  return isSpeed ? value.toFixed(SPEED_DECIMALS) : formatClock(value)
 }

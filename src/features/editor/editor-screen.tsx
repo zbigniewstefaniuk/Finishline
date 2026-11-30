@@ -2,17 +2,18 @@ import {
   Suspense,
   use,
   useDeferredValue,
+  useEffect,
   useReducer,
   type Dispatch,
   type ReactNode,
 } from 'react'
 import { Card, CardContent } from '~/components/ui/card'
-import { ADVENT_COUNTS } from '~/domain/advent'
+import { ADVENT_LAYOUTS } from '~/domain/advent-look'
 import { STICKER_STYLES, type StickerSource } from '~/domain/sticker-data'
 import { renderSticker } from '~/sticker/render-sticker'
-import { STICKER_FONTS_READY } from '~/sticker/sticker-fonts'
+import { STICKER_FONTS_READY, loadSerifFonts } from '~/sticker/sticker-fonts'
 import { ActivityPicker } from './activity-picker'
-import { AdventFields, COUNT_LABELS } from './advent-fields'
+import { AdventFields } from './advent-fields'
 import { ChoiceChips } from './choice-chips'
 import {
   EDITOR_MODES,
@@ -29,7 +30,8 @@ import { ExportBar } from './export-bar'
 import { HeaderActions } from './header-actions'
 import { OptionsDrawer } from './options-drawer'
 import { PreviewStage, type PreviewPager } from './preview-stage'
-import { STYLE_LABELS } from './sticker-options'
+import { loadAdventOptions, saveAdventOptions } from './saved-advent-options'
+import { ADVENT_LAYOUT_LABELS, STYLE_LABELS } from './sticker-options'
 import { useStickerCopy } from './use-sticker-copy'
 import { WorkoutFields } from './workout-fields'
 
@@ -41,9 +43,9 @@ const MODE_LABELS = {
 function pagerOf({ mode, sticker }: EditorState): PreviewPager {
   if (mode === 'advent') {
     return {
-      label: 'Door number',
-      pages: ADVENT_COUNTS.map((key) => ({ key, label: COUNT_LABELS[key] })),
-      current: sticker.adventCount,
+      label: 'Advent layout',
+      pages: ADVENT_LAYOUTS.map((key) => ({ key, label: ADVENT_LAYOUT_LABELS[key] })),
+      current: sticker.advent.layout,
     }
   }
   return {
@@ -71,9 +73,11 @@ function StickerOutput({
   optionsDrawer,
 }: StickerOutputProps) {
   use(STICKER_FONTS_READY)
+  const needsSerif = source?.kind === 'advent' && source.data.look.typeface === 'serif'
+  if (needsSerif) use(loadSerifFonts())
   const image = source ? renderSticker(source) : null
   const renderedPage =
-    source?.kind === 'advent' ? source.data.count : (source?.data.style ?? null)
+    source?.kind === 'advent' ? source.data.look.layout : (source?.data.style ?? null)
   const exportable = canExport ? image : null
   const stickerCopy = useStickerCopy(exportable)
   return (
@@ -101,7 +105,11 @@ function StickerOutput({
 }
 
 export function EditorScreen() {
-  const [state, dispatch] = useReducer(editorReducer, undefined, createEditorState)
+  const [state, dispatch] = useReducer(editorReducer, undefined, () =>
+    createEditorState({ advent: loadAdventOptions() }),
+  )
+  const { advent } = state.sticker
+  useEffect(() => saveAdventOptions(advent), [advent])
   const { workout, errors } = readForm(state.form)
   const isAdvent = state.mode === 'advent'
   const stickerSource = stickerSourceOf(state)
@@ -167,7 +175,7 @@ export function EditorScreen() {
           {isAdvent ? (
             <AdventFields
               date={state.form.date}
-              count={state.sticker.adventCount}
+              options={advent}
               notice={state.notice}
               dispatch={dispatch}
             />

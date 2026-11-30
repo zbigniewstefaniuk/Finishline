@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_ADVENT_OPTIONS } from './advent-look'
 import { buildStickerData, seasonBadge, type StickerOptions } from './sticker-data'
 import type { StatKey, Workout } from './workout'
 
@@ -20,7 +21,7 @@ function options(overrides: Partial<StickerOptions> = {}): StickerOptions {
     ink: 'light',
     style: 'minimal',
     season: 'off',
-    adventCount: 'day',
+    advent: DEFAULT_ADVENT_OPTIONS,
     ...overrides,
   }
 }

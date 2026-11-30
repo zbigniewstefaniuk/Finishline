@@ -1,7 +1,7 @@
 import type { ActivityType } from '~/domain/activity'
 import type { StickerInk, StickerStat } from '~/domain/sticker-data'
 import { ACTIVITY_ICONS, ICON_BOX, ICON_SECONDARY_OPACITY } from './activity-icons'
-import { STICKER_FONT_FAMILY } from './sticker-fonts'
+import { SERIF_FONT_FAMILY, STICKER_FONT_FAMILY } from './sticker-fonts'
 
 export const INK_COLORS = {
   light: '#F2EEE5',
@@ -19,6 +19,7 @@ export const OPACITY = {
 } as const
 
 export const FONT_WEIGHT = {
+  regular: 400,
   medium: 500,
   semiBold: 600,
   bold: 700,
@@ -33,7 +34,11 @@ export type TextSpec = {
   weight: (typeof FONT_WEIGHT)[keyof typeof FONT_WEIGHT]
   tracking: number
   opacity: number
+  family?: 'serif'
+  isItalic?: boolean
 }
+
+export type Tone = 'ink' | 'accent' | 'paper'
 
 export type Run = { text: string; spec: TextSpec }
 
@@ -47,7 +52,7 @@ export type MeasuredText = {
 }
 
 export type Block =
-  | { kind: 'text'; id: string; text: MeasuredText; x: number; y: number }
+  | { kind: 'text'; id: string; text: MeasuredText; x: number; y: number; tone?: Tone }
   | { kind: 'icon'; id: string; x: number; y: number; primary: string; secondary: string }
   | { kind: 'rule'; id: string; x: number; y: number; width: number; height: number }
   | {
@@ -60,22 +65,30 @@ export type Block =
       radius: number
       lineWidth: number
     }
-  | { kind: 'fill-path'; id: string; x: number; y: number; d: string; opacity: number }
   | {
-      kind: 'stroke-path'
+      kind: 'shape'
       id: string
       x: number
       y: number
       d: string
       opacity: number
-      lineWidth: number
+      fill?: Tone
+      stroke?: Tone
+      lineWidth?: number
+      scale?: number
+      dash?: readonly number[]
+      isEvenOdd?: boolean
     }
+  | { kind: 'group'; id: string; x: number; y: number; rotate: number; blocks: Block[] }
 
 export type StickerLayout = {
   width: number
   height: number
   ink: string
+  accent?: string
+  paper?: string | null
   blocks: Block[]
+  loose?: Block[]
 }
 
 export type Placeable = {
@@ -95,7 +108,9 @@ export function canvasContext(canvas: HTMLCanvasElement) {
 const MEASURING_CONTEXT = canvasContext(document.createElement('canvas'))
 
 function fontOf(spec: TextSpec) {
-  return `${spec.weight} ${spec.size}px "${STICKER_FONT_FAMILY}"`
+  const family = spec.family === 'serif' ? SERIF_FONT_FAMILY : STICKER_FONT_FAMILY
+  const style = spec.isItalic ? 'italic ' : ''
+  return `${style}${spec.weight} ${spec.size}px "${family}"`
 }
 
 function trackingOf(spec: TextSpec) {
@@ -213,18 +228,58 @@ function drawRun({
   }
 }
 
-export function drawSticker({
+function colorOf({ layout, tone = 'ink' }: { layout: StickerLayout; tone?: Tone }) {
+  if (tone === 'ink') return layout.ink
+  if (tone === 'accent') return layout.accent ?? layout.ink
+  return layout.paper ?? null
+}
+
+function drawShape({
   context,
   layout,
+  block,
 }: {
   context: CanvasRenderingContext2D
   layout: StickerLayout
+  block: Extract<Block, { kind: 'shape' }>
 }) {
-  context.fillStyle = layout.ink
-  context.strokeStyle = layout.ink
-  for (const block of layout.blocks) {
+  const path = new Path2D(block.d)
+  const fill = block.fill ? colorOf({ layout, tone: block.fill }) : null
+  const stroke = block.stroke ? colorOf({ layout, tone: block.stroke }) : null
+  context.save()
+  context.translate(block.x, block.y)
+  if (block.scale) context.scale(block.scale, block.scale)
+  context.globalAlpha = block.opacity
+  if (fill) {
+    context.fillStyle = fill
+    context.fill(path, block.isEvenOdd ? 'evenodd' : 'nonzero')
+  }
+  if (stroke) {
+    context.strokeStyle = stroke
+    context.lineWidth = block.lineWidth ?? 1
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    context.setLineDash(block.dash ?? [])
+    context.stroke(path)
+  }
+  context.restore()
+}
+
+export function drawBlocks({
+  context,
+  layout,
+  blocks,
+}: {
+  context: CanvasRenderingContext2D
+  layout: StickerLayout
+  blocks: Block[]
+}) {
+  for (const block of blocks) {
+    context.fillStyle = layout.ink
+    context.strokeStyle = layout.ink
     switch (block.kind) {
       case 'text': {
+        context.fillStyle = colorOf({ layout, tone: block.tone }) ?? layout.ink
         const origin = { x: block.x, y: block.y + block.text.baseline }
         for (const run of block.text.runs) drawRun({ context, run, origin })
         break
@@ -255,25 +310,28 @@ export function drawSticker({
         context.stroke()
         break
       }
-      case 'fill-path': {
-        context.save()
-        context.translate(block.x, block.y)
-        context.globalAlpha = block.opacity
-        context.fill(new Path2D(block.d))
-        context.restore()
+      case 'shape': {
+        drawShape({ context, layout, block })
         break
       }
-      case 'stroke-path': {
+      case 'group': {
         context.save()
         context.translate(block.x, block.y)
-        context.lineWidth = block.lineWidth
-        context.lineCap = 'round'
-        context.lineJoin = 'round'
-        context.globalAlpha = block.opacity
-        context.stroke(new Path2D(block.d))
+        context.rotate((block.rotate * Math.PI) / 180)
+        drawBlocks({ context, layout, blocks: block.blocks })
         context.restore()
         break
       }
     }
   }
+}
+
+export function drawSticker({
+  context,
+  layout,
+}: {
+  context: CanvasRenderingContext2D
+  layout: StickerLayout
+}) {
+  drawBlocks({ context, layout, blocks: [...layout.blocks, ...(layout.loose ?? [])] })
 }

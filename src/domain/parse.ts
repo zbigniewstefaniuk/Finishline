@@ -32,6 +32,10 @@ export function parseDistanceMeters({
   return ACTIVITIES[activity].distanceUnit === 'km' ? value * UNITS.metersPerKm : value
 }
 
+export function parsePace({ text, activity }: { text: string; activity: ActivityType }) {
+  return ACTIVITIES[activity].pace === 'speed' ? parseDecimal(text) : parseDuration(text)
+}
+
 export function parseDuration(text: string) {
   const match = DURATION_PATTERN.exec(text.trim())
   if (!match) return null
