@@ -12,6 +12,7 @@ import {
   DrawerTrigger,
 } from '~/components/ui/drawer'
 import type { ActivityType } from '~/domain/activity'
+import { isPaintedLayout } from '~/domain/advent-look'
 import { statLabel, type StickerOptions } from '~/domain/sticker-data'
 import type { Workout } from '~/domain/workout'
 import type { EditorAction, EditorMode } from './editor-state'
@@ -35,7 +36,8 @@ function summaryOf({
 }) {
   if (mode === 'advent') {
     const { layout, palette } = options.advent
-    return `${ADVENT_LAYOUT_LABELS[layout]} · ${PALETTE_LABELS[palette]}`
+    const colours = isPaintedLayout(layout) ? 'Watercolour' : PALETTE_LABELS[palette]
+    return `${ADVENT_LAYOUT_LABELS[layout]} · ${colours}`
   }
   const stats = options.stats.map((stat) => statLabel({ stat, activity }))
   const shown = options.showsDate ? [...stats, 'Date'] : stats

@@ -2,11 +2,14 @@ import type { ActivityType } from '~/domain/activity'
 import type { StickerInk, StickerStat } from '~/domain/sticker-data'
 import { ACTIVITY_ICONS, ICON_BOX, ICON_SECONDARY_OPACITY } from './activity-icons'
 import { SERIF_FONT_FAMILY, STICKER_FONT_FAMILY } from './sticker-fonts'
+import { paintedLayer, type Random } from './watercolor'
 
 export const INK_COLORS = {
   light: '#F2EEE5',
   dark: '#151514',
 } as const satisfies Record<StickerInk, string>
+
+export const EXPORT_SCALE = 3
 
 export const STICKER_PADDING = 20
 export const RULE_THICKNESS = 1
@@ -80,6 +83,17 @@ export type Block =
       isEvenOdd?: boolean
     }
   | { kind: 'group'; id: string; x: number; y: number; rotate: number; blocks: Block[] }
+  | {
+      kind: 'paint'
+      id: string
+      x: number
+      y: number
+      width: number
+      height: number
+      key: string
+      seed: number
+      paint: (context: CanvasRenderingContext2D, random: Random) => void
+    }
 
 export type StickerLayout = {
   width: number
@@ -312,6 +326,12 @@ export function drawBlocks({
       }
       case 'shape': {
         drawShape({ context, layout, block })
+        break
+      }
+      case 'paint': {
+        const layer = paintedLayer({ ...block, scale: EXPORT_SCALE })
+        context.globalAlpha = OPACITY.full
+        context.drawImage(layer, block.x, block.y, block.width, block.height)
         break
       }
       case 'group': {

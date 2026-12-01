@@ -68,13 +68,21 @@ const CAPTION = {
 
 const SERIF_CAPTION_DROP = 4
 
+export type AdventColors = {
+  ink: string
+  accent: string
+  paper: string | null
+  accentOpacity: number
+  looseOpacity: number
+}
+
 export function paletteColors({
   palette,
   ink,
 }: {
   palette: AdventPalette
   ink: AdventStickerData['ink']
-}) {
+}): AdventColors {
   if (palette === 'snow') {
     const color = INK_COLORS[ink]
     return {
@@ -91,8 +99,6 @@ export function paletteColors({
     looseOpacity: LOOSE_OPACITY.colour,
   }
 }
-
-export type AdventColors = ReturnType<typeof paletteColors>
 
 export function kickerText(text: string) {
   return measureText([{ text: text.toUpperCase(), spec: KICKER }])
@@ -150,15 +156,17 @@ export function textAt({
   x,
   baseline,
   align = 'center',
+  tone,
 }: {
   id: string
   text: MeasuredText
   x: number
   baseline: number
   align?: 'center' | 'start'
+  tone?: Tone
 }): Block {
   const left = align === 'center' ? x - text.width / 2 : x
-  return { kind: 'text', id, text, x: left, y: baseline - text.baseline }
+  return { kind: 'text', id, text, x: left, y: baseline - text.baseline, tone }
 }
 
 export function shape({

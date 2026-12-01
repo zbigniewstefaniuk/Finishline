@@ -11,6 +11,7 @@ import { Card, CardContent } from '~/components/ui/card'
 import { ADVENT_LAYOUTS } from '~/domain/advent-look'
 import { STICKER_STYLES, type StickerSource } from '~/domain/sticker-data'
 import { renderSticker } from '~/sticker/render-sticker'
+import { loadIllustrations } from '~/sticker/illustrations'
 import { STICKER_FONTS_READY, loadSerifFonts } from '~/sticker/sticker-fonts'
 import { ActivityPicker } from './activity-picker'
 import { AdventFields } from './advent-fields'
@@ -75,6 +76,9 @@ function StickerOutput({
   use(STICKER_FONTS_READY)
   const needsSerif = source?.kind === 'advent' && source.data.look.typeface === 'serif'
   if (needsSerif) use(loadSerifFonts())
+  const needsIllustrations =
+    source?.kind === 'advent' && source.data.look.layout === 'motif'
+  if (needsIllustrations) use(loadIllustrations())
   const image = source ? renderSticker(source) : null
   const renderedPage =
     source?.kind === 'advent' ? source.data.look.layout : (source?.data.style ?? null)
