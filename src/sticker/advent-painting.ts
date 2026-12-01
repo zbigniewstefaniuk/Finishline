@@ -26,13 +26,21 @@ const SPECIAL_MOTIFS = {
 
 const MOTIF_ORDER: PaintedMotif[] = [
   'bauble',
+  'gingerbread-house',
   'tree',
+  'mug',
   'gift',
+  'sleepy-cat',
   'star',
+  'lantern',
   'candy-cane',
+  'sleigh',
   'candle',
+  'gingerbread-man',
   'envelope',
+  'mistletoe',
   'holly',
+  'spruce',
   'bow',
 ]
 
