@@ -11,9 +11,10 @@ import { Input } from '~/components/ui/input'
 import { Toggle } from '~/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { ACTIVITIES, type ActivityType } from '~/domain/activity'
-import { STICKER_LANGUAGES, type StickerLanguage } from '~/domain/advent'
 import {
-  ADVENT_LAYOUTS,
+  LINE_LAYOUTS,
+  PAINTED_LAYOUTS,
+  isPaintedLayout,
   ADVENT_PALETTES,
   ADVENT_TYPEFACES,
   type AdventLayout,
@@ -69,6 +70,9 @@ export const ADVENT_LAYOUT_LABELS = {
   wreath: 'Wreath',
   stamp: 'Stamp',
   bow: 'Bow',
+  motif: 'Motif',
+  holly: 'Holly',
+  label: 'Label',
 } as const satisfies Record<AdventLayout, string>
 
 export const PALETTE_LABELS = {
@@ -83,11 +87,6 @@ const TYPEFACE_LABELS = {
   sans: 'Sans',
   serif: 'Serif',
 } as const satisfies Record<AdventTypeface, string>
-
-const LANGUAGE_LABELS = {
-  pl: 'Polski',
-  en: 'English',
-} as const satisfies Record<StickerLanguage, string>
 
 const CUT_OUT_CHOICES = ['on', 'off'] as const
 
@@ -203,27 +202,40 @@ export function AdventOptionsSection({
 }) {
   const set = (options: Partial<AdventOptions>) =>
     dispatch({ type: 'set-advent', options })
+  const isPainted = isPaintedLayout(advent.layout)
+  const usesInk = !isPainted && advent.palette === 'snow'
   return (
     <FieldSet className="mt-5 gap-0">
       <Field className="gap-2.5 border-b border-border pb-3.5">
         <FieldTitle className="text-base font-normal">Layout</FieldTitle>
+        <span className="text-sm text-muted-foreground">Line</span>
         <ChoiceChips
-          values={ADVENT_LAYOUTS}
+          values={LINE_LAYOUTS}
           labels={ADVENT_LAYOUT_LABELS}
           value={advent.layout}
-          label="Advent layout"
+          label="Line layout"
+          onChange={(layout) => set({ layout })}
+        />
+        <span className="text-sm text-muted-foreground">Watercolour</span>
+        <ChoiceChips
+          values={PAINTED_LAYOUTS}
+          labels={ADVENT_LAYOUT_LABELS}
+          value={advent.layout}
+          label="Watercolour layout"
           onChange={(layout) => set({ layout })}
         />
       </Field>
-      <Field className="gap-2.5 border-b border-border py-3.5">
-        <FieldTitle className="text-base font-normal">Colours</FieldTitle>
-        <PaletteChips
-          palette={advent.palette}
-          ink={ink}
-          onChange={(palette) => set({ palette })}
-        />
-      </Field>
-      {advent.palette === 'snow' ? (
+      {isPainted ? null : (
+        <Field className="gap-2.5 border-b border-border py-3.5">
+          <FieldTitle className="text-base font-normal">Colours</FieldTitle>
+          <PaletteChips
+            palette={advent.palette}
+            ink={ink}
+            onChange={(palette) => set({ palette })}
+          />
+        </Field>
+      )}
+      {usesInk ? (
         <InkField ink={ink} hasSeparator dispatch={dispatch} />
       ) : (
         <FieldRow label="Cut-out edge" hasSeparator>
@@ -236,22 +248,13 @@ export function AdventOptionsSection({
           />
         </FieldRow>
       )}
-      <FieldRow label="Type" hasSeparator>
+      <FieldRow label="Type" hasSeparator={false}>
         <ChoiceChips
           values={ADVENT_TYPEFACES}
           labels={TYPEFACE_LABELS}
           value={advent.typeface}
           label="Number typeface"
           onChange={(typeface) => set({ typeface })}
-        />
-      </FieldRow>
-      <FieldRow label="Language" hasSeparator={false}>
-        <ChoiceChips
-          values={STICKER_LANGUAGES}
-          labels={LANGUAGE_LABELS}
-          value={advent.language}
-          label="Sticker language"
-          onChange={(language) => set({ language })}
         />
       </FieldRow>
     </FieldSet>

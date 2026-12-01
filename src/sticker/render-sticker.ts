@@ -8,6 +8,9 @@ import type {
 import { layoutAdventBaubleSticker } from './advent-bauble-sticker'
 import { layoutAdventBowSticker } from './advent-bow-sticker'
 import { layoutAdventDoorSticker } from './advent-door-sticker'
+import { layoutAdventHollySticker } from './advent-holly-sticker'
+import { layoutAdventLabelSticker } from './advent-label-sticker'
+import { layoutAdventMotifSticker } from './advent-motif-sticker'
 import { layoutAdventStampSticker } from './advent-stamp-sticker'
 import { layoutAdventTagSticker } from './advent-tag-sticker'
 import { layoutAdventWreathSticker } from './advent-wreath-sticker'
@@ -19,14 +22,13 @@ import { layoutMinimalSticker } from './minimal-sticker'
 import { withSeasonBadge, type BadgeAlign } from './season-badge'
 import {
   canvasContext,
+  EXPORT_SCALE,
   drawBlocks,
   drawSticker,
   type StickerLayout,
 } from './sticker-drawing'
 import { layoutStackSticker } from './stack-sticker'
 import { layoutStripSticker } from './strip-sticker'
-
-const EXPORT_SCALE = 3
 
 const STICKER_LAYOUTS = {
   minimal: { layout: layoutMinimalSticker, badgeAlign: 'center' },
@@ -48,6 +50,9 @@ const ADVENT_STICKER_LAYOUTS = {
   wreath: { layout: layoutAdventWreathSticker, edge: 'white' },
   stamp: { layout: layoutAdventStampSticker, edge: 'white' },
   bow: { layout: layoutAdventBowSticker, edge: 'paper' },
+  motif: { layout: layoutAdventMotifSticker, edge: 'paper' },
+  holly: { layout: layoutAdventHollySticker, edge: 'paper' },
+  label: { layout: layoutAdventLabelSticker, edge: 'paper' },
 } as const satisfies Record<
   AdventLayout,
   { layout: (data: AdventStickerData) => StickerLayout; edge: 'white' | 'paper' }

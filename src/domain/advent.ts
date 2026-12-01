@@ -2,10 +2,6 @@ export const ADVENT_COUNTS = ['day', 'countdown'] as const
 
 export type AdventCount = (typeof ADVENT_COUNTS)[number]
 
-export const STICKER_LANGUAGES = ['pl', 'en'] as const
-
-export type StickerLanguage = (typeof STICKER_LANGUAGES)[number]
-
 export type AdventSpecialDay = 'st-nicholas' | 'christmas-eve' | 'christmas'
 
 export type AdventCopy = {
@@ -29,45 +25,22 @@ const SPECIAL_DAYS = new Map<number, AdventSpecialDay>([
   [25, 'christmas'],
 ])
 
+const LOCALE = 'en-GB'
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long' })
+const SHORT_MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short' })
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' })
+
 const WORDS = {
-  pl: {
-    locale: 'pl',
-    advent: 'Adwent',
-    countdown: 'Do Świąt',
-    day: 'Dzień',
-    oneDay: 'dzień',
-    manyDays: 'dni',
-    special: {
-      'st-nicholas': 'Mikołajki',
-      'christmas-eve': 'Wigilia',
-      christmas: 'Boże Narodzenie',
-    },
+  countdown: 'Christmas in',
+  day: 'Day',
+  oneDay: 'day',
+  manyDays: 'days',
+  special: {
+    'st-nicholas': 'St Nicholas',
+    'christmas-eve': 'Christmas Eve',
+    christmas: 'Christmas',
   },
-  en: {
-    locale: 'en-GB',
-    advent: 'Advent',
-    countdown: 'Christmas in',
-    day: 'Day',
-    oneDay: 'day',
-    manyDays: 'days',
-    special: {
-      'st-nicholas': 'St Nicholas',
-      'christmas-eve': 'Christmas Eve',
-      christmas: 'Christmas',
-    },
-  },
-} as const satisfies Record<
-  StickerLanguage,
-  {
-    locale: string
-    advent: string
-    countdown: string
-    day: string
-    oneDay: string
-    manyDays: string
-    special: Record<AdventSpecialDay, string>
-  }
->
+} as const
 
 export function adventDay(date: Date) {
   const isAdvent = date.getMonth() === DECEMBER && date.getDate() <= ADVENT_LAST_DAY
@@ -91,31 +64,20 @@ function specialDayOf(date: Date): AdventSpecialDay | null {
   return SPECIAL_DAYS.get(date.getDate()) ?? null
 }
 
-function monthOf({ date, locale }: { date: Date; locale: string }) {
-  const parts = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' })
-  return parts.formatToParts(date).find((part) => part.type === 'month')?.value ?? ''
-}
-
-function weekdayOf({ date, locale }: { date: Date; locale: string }) {
-  return new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date)
-}
-
 export function adventCopy({
   count,
   date,
-  language,
 }: {
   count: AdventCount
   date: Date
-  language: StickerLanguage
 }): AdventCopy {
-  const words = WORDS[language]
   const day = date.getDate()
+  const paddedDay = String(day).padStart(DAY_LABEL_DIGITS, '0')
+  const shortMonth = SHORT_MONTH.format(date)
   const special = specialDayOf(date)
-  const dayLabel = `${words.day} ${String(day).padStart(DAY_LABEL_DIGITS, '0')}`
-  const month = monthOf({ date, locale: words.locale })
+  const month = MONTH.format(date)
   if (special === 'christmas') {
-    const kicker = words.special.christmas
+    const kicker = WORDS.special.christmas
     return {
       kicker,
       number: String(day),
@@ -127,30 +89,25 @@ export function adventCopy({
   }
   if (count === 'countdown') {
     const days = daysToChristmas(date)
-    const kicker = words.countdown
-    const caption = days === 1 ? words.oneDay : words.manyDays
+    const kicker = WORDS.countdown
     return {
       kicker,
       number: String(days),
-      caption,
+      caption: days === 1 ? WORDS.oneDay : WORDS.manyDays,
       dayLabel: kicker,
       footer: kicker,
       special,
     }
   }
   const isAdvent = adventDay(date) !== null
-  const kicker = special
-    ? words.special[special]
-    : isAdvent
-      ? words.advent
-      : weekdayOf({ date, locale: words.locale })
-  const isPlainAdventDay = isAdvent && special === null
+  const dayName = isAdvent ? `${WORDS.day} ${paddedDay}` : WEEKDAY.format(date)
+  const specialName = special ? WORDS.special[special] : null
   return {
-    kicker,
+    kicker: specialName ?? dayName,
     number: String(day),
     caption: month,
-    dayLabel: isPlainAdventDay ? dayLabel : kicker,
-    footer: isPlainAdventDay ? `${words.advent} ${date.getFullYear()}` : kicker,
+    dayLabel: specialName ?? `${shortMonth} ${paddedDay}`,
+    footer: specialName ?? `${paddedDay} ${shortMonth} ${date.getFullYear()}`,
     special,
   }
 }

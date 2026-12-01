@@ -1,13 +1,16 @@
-import {
-  ADVENT_COUNTS,
-  STICKER_LANGUAGES,
-  type AdventCount,
-  type StickerLanguage,
-} from './advent'
+import { ADVENT_COUNTS, type AdventCount } from './advent'
 
-export const ADVENT_LAYOUTS = ['door', 'bauble', 'tag', 'wreath', 'stamp', 'bow'] as const
+export const LINE_LAYOUTS = ['door', 'bauble', 'tag', 'wreath', 'stamp', 'bow'] as const
+
+export const PAINTED_LAYOUTS = ['motif', 'holly', 'label'] as const
+
+export const ADVENT_LAYOUTS = [...LINE_LAYOUTS, ...PAINTED_LAYOUTS] as const
 
 export type AdventLayout = (typeof ADVENT_LAYOUTS)[number]
+
+export type PaintedLayout = (typeof PAINTED_LAYOUTS)[number]
+
+const SEED_RANGE = 1_000_000
 
 export const ADVENT_PALETTES = ['snow', 'fir', 'burgundy', 'frost', 'berry'] as const
 
@@ -22,11 +25,11 @@ export type AdventLook = {
   palette: AdventPalette
   typeface: AdventTypeface
   hasOutline: boolean
+  seed: number
 }
 
 export type AdventOptions = AdventLook & {
   count: AdventCount
-  language: StickerLanguage
 }
 
 export const DEFAULT_ADVENT_OPTIONS: AdventOptions = {
@@ -35,7 +38,7 @@ export const DEFAULT_ADVENT_OPTIONS: AdventOptions = {
   palette: 'snow',
   typeface: 'sans',
   hasOutline: true,
-  language: 'pl',
+  seed: 1,
 }
 
 function oneOf<Value extends string>({
@@ -77,12 +80,12 @@ export function readAdventOptions(saved: unknown): AdventOptions {
     }),
     hasOutline:
       typeof record.hasOutline === 'boolean' ? record.hasOutline : fallback.hasOutline,
-    language: oneOf({
-      values: STICKER_LANGUAGES,
-      value: record.language,
-      fallback: fallback.language,
-    }),
+    seed: Number.isSafeInteger(record.seed) ? Number(record.seed) : fallback.seed,
   }
+}
+
+export function isPaintedLayout(layout: AdventLayout): layout is PaintedLayout {
+  return PAINTED_LAYOUTS.some((painted) => painted === layout)
 }
 
 function pick<Value extends string>({
@@ -104,11 +107,20 @@ export function shuffledAdventLook({
   options: AdventOptions
   random: () => number
 }): AdventOptions {
-  const otherLayouts = ADVENT_LAYOUTS.filter((layout) => layout !== options.layout)
+  const seed = 1 + Math.floor(random() * SEED_RANGE)
+  if (isPaintedLayout(options.layout)) {
+    return {
+      ...options,
+      layout: pick({ values: PAINTED_LAYOUTS, random, fallback: options.layout }),
+      seed,
+    }
+  }
+  const otherLayouts = LINE_LAYOUTS.filter((layout) => layout !== options.layout)
   return {
     ...options,
     layout: pick({ values: otherLayouts, random, fallback: options.layout }),
     palette: pick({ values: ADVENT_PALETTES, random, fallback: options.palette }),
     typeface: pick({ values: ADVENT_TYPEFACES, random, fallback: options.typeface }),
+    seed,
   }
 }

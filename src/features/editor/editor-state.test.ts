@@ -354,14 +354,14 @@ describe('manual pace', () => {
 describe('advent mode', () => {
   const SEVENTH = new Date(2026, 11, 7)
 
-  it('turns the date into Advent copy with the picked count, look, language and ink', () => {
+  it('turns the date into Advent copy with the picked count, look and ink', () => {
     const state = apply(
       { type: 'set-mode', mode: 'advent' },
       { type: 'set-date', date: SEVENTH },
       { type: 'set-ink', ink: 'dark' },
       {
         type: 'set-advent',
-        options: { count: 'countdown', layout: 'stamp', palette: 'fir', language: 'en' },
+        options: { count: 'countdown', layout: 'stamp', palette: 'fir' },
       },
     )
     expect(stickerSourceOf(state)).toEqual({
@@ -376,7 +376,13 @@ describe('advent mode', () => {
           special: null,
         },
         day: 7,
-        look: { layout: 'stamp', palette: 'fir', typeface: 'sans', hasOutline: true },
+        look: {
+          layout: 'stamp',
+          palette: 'fir',
+          typeface: 'sans',
+          hasOutline: true,
+          seed: 1,
+        },
         ink: 'dark',
       },
     })
