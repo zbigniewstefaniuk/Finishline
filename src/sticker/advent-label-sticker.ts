@@ -10,7 +10,7 @@ import {
 import { PAINTED_COLORS, paintAt, paintedArt } from './advent-painting'
 import type { Block, StickerLayout } from './sticker-drawing'
 import { dabs, ellipse, wash, type Point } from './watercolor'
-import { WATERCOLOR_COLORS } from './watercolor-motifs'
+import { WATERCOLOR_COLORS, type PaintedMotif } from './watercolor-motifs'
 
 const LABEL = {
   bounds: { x: 0, y: 0, width: 260, height: 345 },
@@ -33,6 +33,8 @@ const BORDERS = [
   [WATERCOLOR_COLORS.holly, WATERCOLOR_COLORS.spruce],
   [WATERCOLOR_COLORS.pink, WATERCOLOR_COLORS.pinkDeep],
 ] as const
+
+const CROWNS = ['bow', 'mistletoe'] as const satisfies readonly PaintedMotif[]
 
 const POINTS_PER_SCALLOP = 6
 
@@ -105,8 +107,8 @@ export function layoutAdventLabelSticker(data: AdventStickerData): StickerLayout
         size: LABEL.holly.size,
       }),
       paintAt({
-        id: 'bow',
-        art: paintedArt('bow'),
+        id: 'crown',
+        art: paintedArt(CROWNS[seed % CROWNS.length] ?? 'bow'),
         seed,
         cx: centerX,
         cy: LABEL.bow.cy,
