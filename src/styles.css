@@ -136,7 +136,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.stage[data-background='dark'] {
+.stage[data-background='dark'],
+.stage[data-background='photo'] {
   --pill-material: rgba(12, 12, 13, 0.55);
   --pill-active: rgba(242, 238, 229, 0.18);
   --pill-ink: #f2eee5;
@@ -148,6 +149,10 @@ body {
     #1b1b1e 75%,
     #141416 100%
   );
+}
+
+.stage[data-background='photo'] {
+  background: #141416;
 }
 
 .stage[data-background='light'] {

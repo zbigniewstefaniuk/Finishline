@@ -64,7 +64,7 @@ src/styles.css        the preset's tokens (dark via prefers-color-scheme) and th
   use (`loadSerifFonts`).
 - Preview gestures (`use-preview-gestures.ts`, maths in `preview-gestures.ts` with tests): swipe
   left/right (or a sideways trackpad scroll, one step per scroll) steps the style (in Advent mode,
-  the layout), double-tap flips the background, hold for 0.5 s then release copies. The
+  the layout), double-tap cycles the background, hold for 0.5 s then release copies. The
   copy fires on release because clipboard writes need the touch-end user gesture. The layer is
   `touch-pan-y`, so vertical scrolling stays native, and it sits under the page dots (buttons)
   and the background pills. Swipes and dots go through the reducer (`swipe-preview`,
@@ -124,6 +124,10 @@ src/styles.css        the preset's tokens (dark via prefers-color-scheme) and th
   `apply-scan`. Test parser changes with a text layout sample in `workout-scan.test.ts`.
 - UI is shadcn components and Tailwind classes on the preset's tokens. The only hand-written CSS
   is the preview stage, whose gradients stand in for the Story background.
+- Preview background: Dark, Light or Photo (`PREVIEW_BACKGROUNDS`). Photo opens a file input the
+  first time and again when tapped while shown; the pick lives only as an object URL in
+  `EditorState.photoUrl` (never uploaded or saved), revoked when replaced, and covers the stage.
+  Double-tap (`cycle-background`) includes Photo once one is picked.
 - Keep on-demand UI out of the startup bundle. The date picker (`date-picker.tsx`: Popover,
   Calendar, react-day-picker, about 40 kB gzipped) is `lazy()`-loaded by `date-field.tsx`. The
   load starts on touch-down and the picker opens on the first tap. Tesseract is lazy too.

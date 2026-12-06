@@ -194,6 +194,41 @@ describe('screenshot scan', () => {
   })
 })
 
+describe('preview background', () => {
+  const PHOTO_URL = 'blob:photo'
+
+  function cycle(state: EditorState, times: number) {
+    return Array.from({ length: times }).reduce<EditorState>(
+      (current) => editorReducer(current, { type: 'cycle-background' }),
+      state,
+    )
+  }
+
+  it('cycles dark and light until a photo is picked', () => {
+    const state = apply()
+    expect(cycle(state, 1).background).toBe('light')
+    expect(cycle(state, 2).background).toBe('dark')
+  })
+
+  it('shows a picked photo and adds it to the cycle', () => {
+    const state = apply({ type: 'set-photo', url: PHOTO_URL })
+    expect(state.background).toBe('photo')
+    expect(state.photoUrl).toBe(PHOTO_URL)
+    expect(cycle(state, 1).background).toBe('dark')
+    expect(cycle(state, 2).background).toBe('light')
+    expect(cycle(state, 3).background).toBe('photo')
+  })
+
+  it('keeps the photo through New', () => {
+    const state = apply(
+      { type: 'set-photo', url: PHOTO_URL },
+      { type: 'start-new', today: TODAY },
+    )
+    expect(state.background).toBe('photo')
+    expect(state.photoUrl).toBe(PHOTO_URL)
+  })
+})
+
 describe('start new', () => {
   const NEXT_DAY = new Date(2026, 10, 23)
 
