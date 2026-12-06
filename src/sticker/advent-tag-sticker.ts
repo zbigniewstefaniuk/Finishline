@@ -2,17 +2,17 @@ import type { AdventStickerData } from '~/domain/sticker-data'
 import {
   SPECIAL_ORNAMENTS,
   paletteColors,
-  captionDrop,
   captionText,
   circlePath,
   framed,
+  inkLine,
   kickerText,
   numberText,
   ornamentBlocks,
   shape,
-  textAt,
 } from './advent-drawing'
 import type { StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const TAG = {
   bounds: { x: 32, y: 64, width: 286, height: 222 },
@@ -26,10 +26,8 @@ const TAG = {
   strings: 'M80 190C64 176 40 150 46 112C50 86 74 76 92 86M80 183C77 168 82 150 92 140',
   lineWidth: 1.75,
   fineLineWidth: 1.25,
-  textX: 198,
-  labelBaseline: 148,
-  number: { size: 80, maxWidth: 180, baseline: 228 },
-  captionBaseline: 246,
+  textCenter: { x: 198, y: 190 },
+  number: { size: 80, maxWidth: 180 },
   ornament: { cx: 288, cy: 104, scale: 1.7, specialScale: 1.5 },
 } as const
 
@@ -37,7 +35,7 @@ export function layoutAdventTagSticker(data: AdventStickerData): StickerLayout {
   const colors = paletteColors({ palette: data.look.palette, ink: data.ink })
   const { typeface } = data.look
   const { special } = data.copy
-  const { textX, lineWidth, fineLineWidth } = TAG
+  const { lineWidth, fineLineWidth } = TAG
   const tag = [
     shape({
       id: 'strings',
@@ -69,23 +67,29 @@ export function layoutAdventTagSticker(data: AdventStickerData): StickerLayout {
       lineWidth: fineLineWidth,
       opacity: colors.accentOpacity,
     }),
-    textAt({
-      id: 'label',
-      text: kickerText(data.copy.dayLabel),
-      x: textX,
-      baseline: TAG.labelBaseline,
-    }),
-    textAt({
-      id: 'number',
-      text: numberText({ text: data.copy.number, typeface, ...TAG.number }),
-      x: textX,
-      baseline: TAG.number.baseline,
-    }),
-    textAt({
-      id: 'caption',
-      text: captionText({ text: data.copy.caption, typeface }),
-      x: textX,
-      baseline: TAG.captionBaseline + captionDrop(typeface),
+    ...centredAt({
+      item: textStack({
+        above: [
+          {
+            gap: 'title',
+            item: inkLine({ id: 'label', text: kickerText(data.copy.dayLabel) }),
+          },
+        ],
+        number: inkLine({
+          id: 'number',
+          text: numberText({ text: data.copy.number, typeface, ...TAG.number }),
+        }),
+        below: [
+          {
+            gap: 'caption',
+            item: inkLine({
+              id: 'caption',
+              text: captionText({ text: data.copy.caption, typeface }),
+            }),
+          },
+        ],
+      }),
+      ...TAG.textCenter,
     }),
     ...ornamentBlocks({
       id: 'ornament',

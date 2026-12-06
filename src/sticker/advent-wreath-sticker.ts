@@ -1,17 +1,17 @@
 import type { AdventStickerData } from '~/domain/sticker-data'
 import {
   paletteColors,
-  captionDrop,
   captionText,
   circlePath,
   framed,
+  inkLine,
   kickerText,
   numberText,
   ornamentBlocks,
   shape,
-  textAt,
 } from './advent-drawing'
 import type { StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const WREATH = {
   bounds: { x: 44, y: 44, width: 272, height: 272 },
@@ -33,9 +33,7 @@ const WREATH = {
   berryShift: 3,
   berryRadius: 4.2,
   bow: { cy: 292, scale: 2 },
-  kickerBaseline: 146,
-  number: { size: 88, maxWidth: 150, baseline: 224 },
-  captionBaseline: 248,
+  number: { size: 88, maxWidth: 150 },
 } as const
 
 const DEGREES_IN_CIRCLE = 360
@@ -121,23 +119,30 @@ export function layoutAdventWreathSticker(data: AdventStickerData): StickerLayou
         scale: WREATH.bow.scale,
         colors,
       }),
-      textAt({
-        id: 'kicker',
-        text: kickerText(data.copy.kicker),
+      ...centredAt({
+        item: textStack({
+          above: [
+            {
+              gap: 'title',
+              item: inkLine({ id: 'kicker', text: kickerText(data.copy.kicker) }),
+            },
+          ],
+          number: inkLine({
+            id: 'number',
+            text: numberText({ text: data.copy.number, typeface, ...WREATH.number }),
+          }),
+          below: [
+            {
+              gap: 'caption',
+              item: inkLine({
+                id: 'caption',
+                text: captionText({ text: data.copy.caption, typeface }),
+              }),
+            },
+          ],
+        }),
         x: center,
-        baseline: WREATH.kickerBaseline,
-      }),
-      textAt({
-        id: 'number',
-        text: numberText({ text: data.copy.number, typeface, ...WREATH.number }),
-        x: center,
-        baseline: WREATH.number.baseline,
-      }),
-      textAt({
-        id: 'caption',
-        text: captionText({ text: data.copy.caption, typeface }),
-        x: center,
-        baseline: WREATH.captionBaseline + captionDrop(typeface),
+        y: center,
       }),
     ],
   })

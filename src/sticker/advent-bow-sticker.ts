@@ -2,29 +2,30 @@ import type { AdventStickerData } from '~/domain/sticker-data'
 import {
   SPECIAL_ORNAMENTS,
   paletteColors,
-  captionDrop,
   captionText,
   circlePath,
   framed,
+  inkLine,
   kickerText,
   numberText,
   ornamentBlocks,
   roundedRectPath,
   shape,
-  textAt,
   type AdventColors,
 } from './advent-drawing'
-import type { Block, StickerLayout } from './sticker-drawing'
+import { ORNAMENT_BOX } from './advent-ornaments'
+import type { Block, Placeable, StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const BAUBLE_ZERO_NUMBER = /^[1-9]0$/
 
 const BOW = {
-  bounds: { x: 36, y: 30, width: 290, height: 316 },
+  bounds: { x: 35, y: 30, width: 290, height: 316 },
   centerX: 180,
-  kickerBaseline: 44,
+  kickerCenterY: 40,
   crown: { cy: 108, scale: 2.8 },
-  number: { size: 200, maxWidth: 280, baseline: 300 },
-  captionBaseline: 332,
+  number: { size: 200, maxWidth: 280 },
+  numberCenterY: 250,
   captionScale: 1.2,
   sparkles: [
     { x: 64, y: 128, r: 5 },
@@ -40,13 +41,13 @@ const BOW = {
   ],
   sparkleWidth: 1.75,
   zero: {
-    gap: 4,
-    ball: { cy: 236, r: 62 },
-    cap: { y: 164, width: 26, height: 12, radius: 3 },
-    loop: { cy: 158, r: 6, lineWidth: 2.5 },
+    gap: 6,
+    ball: { rise: 60, r: 62 },
+    cap: { rise: 132, width: 26, height: 12, radius: 3 },
+    loop: { rise: 138, r: 6, lineWidth: 2.5 },
     stripes: [
-      { y: 222, halfWidth: 57 },
-      { y: 242, halfWidth: 60 },
+      { rise: 74, halfWidth: 57 },
+      { rise: 54, halfWidth: 60 },
     ],
     stripeSag: 26,
     stripeWidth: 5,
@@ -74,58 +75,65 @@ function sparkleBlocks(colors: AdventColors): Block[] {
   ]
 }
 
-function baubleZeroBlocks({
+function baubleZero({
   lead,
   colors,
 }: {
-  lead: ReturnType<typeof numberText>
+  lead: Placeable
   colors: AdventColors
-}): Block[] {
+}): Placeable {
   const { gap, ball, cap, loop, stripes, stripeSag, stripeWidth } = BOW.zero
-  const total = lead.width + gap + ball.r * 2
-  const left = BOW.centerX - total / 2
-  const cx = left + lead.width + gap + ball.r
-  const stripePath = stripes
-    .map(
-      ({ y, halfWidth }) =>
-        `M${cx - halfWidth} ${y}Q${cx} ${y + stripeSag} ${cx + halfWidth} ${y}`,
-    )
-    .join('')
-  const ballBlocks = [
-    shape({
-      id: 'zero-loop',
-      d: circlePath({ cx, ...loop }),
-      stroke: 'ink',
-      lineWidth: loop.lineWidth,
-    }),
-    shape({
-      id: 'zero-cap',
-      d: roundedRectPath({ ...cap, x: cx - cap.width / 2 }),
-      fill: 'ink',
-    }),
-    shape({ id: 'zero-ball', d: circlePath({ cx, ...ball }), fill: 'ink' }),
-  ]
   const hasStripes = colors.paper !== null
-  return [
-    textAt({
-      id: 'lead',
-      text: lead,
-      x: left,
-      baseline: BOW.number.baseline,
-      align: 'start',
-    }),
-    ...ballBlocks,
-    ...(hasStripes
-      ? [
-          shape({
-            id: 'zero-stripes',
-            d: stripePath,
-            stroke: 'accent',
-            lineWidth: stripeWidth,
-          }),
-        ]
-      : []),
-  ]
+  return {
+    width: lead.width + gap + ball.r * 2,
+    height: lead.height,
+    place: ({ x, y }) => {
+      const baseline = y + lead.height
+      const cx = x + lead.width + gap + ball.r
+      const stripePath = stripes
+        .map(({ rise, halfWidth }) => {
+          const stripeY = baseline - rise
+          return `M${cx - halfWidth} ${stripeY}Q${cx} ${stripeY + stripeSag} ${cx + halfWidth} ${stripeY}`
+        })
+        .join('')
+      return [
+        ...lead.place({ x, y }),
+        shape({
+          id: 'zero-loop',
+          d: circlePath({ cx, cy: baseline - loop.rise, r: loop.r }),
+          stroke: 'ink',
+          lineWidth: loop.lineWidth,
+        }),
+        shape({
+          id: 'zero-cap',
+          d: roundedRectPath({ ...cap, x: cx - cap.width / 2, y: baseline - cap.rise }),
+          fill: 'ink',
+        }),
+        shape({
+          id: 'zero-ball',
+          d: circlePath({ cx, cy: baseline - ball.rise, r: ball.r }),
+          fill: 'ink',
+        }),
+        ...(hasStripes
+          ? [
+              shape({
+                id: 'zero-stripes',
+                d: stripePath,
+                stroke: 'accent',
+                lineWidth: stripeWidth,
+              }),
+            ]
+          : []),
+      ]
+    },
+  }
+}
+
+function boundsOf(hasKicker: boolean) {
+  if (hasKicker) return BOW.bounds
+  const { bounds, crown } = BOW
+  const top = crown.cy - (ORNAMENT_BOX.size / 2) * crown.scale
+  return { ...bounds, y: top, height: bounds.y + bounds.height - top }
 }
 
 export function layoutAdventBowSticker(data: AdventStickerData): StickerLayout {
@@ -134,29 +142,24 @@ export function layoutAdventBowSticker(data: AdventStickerData): StickerLayout {
   const { number, special } = data.copy
   const { centerX } = BOW
   const hasBaubleZero = BAUBLE_ZERO_NUMBER.test(number)
-  const numberBlocks = hasBaubleZero
-    ? baubleZeroBlocks({
-        lead: numberText({ text: number.slice(0, 1), typeface, ...BOW.number }),
+  const numberItem = hasBaubleZero
+    ? baubleZero({
+        lead: inkLine({
+          id: 'lead',
+          text: numberText({ text: number.slice(0, 1), typeface, ...BOW.number }),
+        }),
         colors,
       })
-    : [
-        textAt({
-          id: 'number',
-          text: numberText({ text: number, typeface, ...BOW.number }),
-          x: centerX,
-          baseline: BOW.number.baseline,
-        }),
-      ]
+    : inkLine({
+        id: 'number',
+        text: numberText({ text: number, typeface, ...BOW.number }),
+      })
+  const kicker = inkLine({ id: 'kicker', text: kickerText(data.copy.kicker) })
   return framed({
-    bounds: BOW.bounds,
+    bounds: boundsOf(kicker.width > 0),
     colors,
     blocks: [
-      textAt({
-        id: 'kicker',
-        text: kickerText(data.copy.kicker),
-        x: centerX,
-        baseline: BOW.kickerBaseline,
-      }),
+      ...centredAt({ item: kicker, x: centerX, y: BOW.kickerCenterY }),
       ...ornamentBlocks({
         id: 'crown',
         ornament: special ? SPECIAL_ORNAMENTS[special] : 'bow',
@@ -165,12 +168,25 @@ export function layoutAdventBowSticker(data: AdventStickerData): StickerLayout {
         scale: BOW.crown.scale,
         colors,
       }),
-      ...numberBlocks,
-      textAt({
-        id: 'caption',
-        text: captionText({ text: data.copy.caption, typeface, scale: BOW.captionScale }),
+      ...centredAt({
+        item: textStack({
+          number: numberItem,
+          below: [
+            {
+              gap: 'caption',
+              item: inkLine({
+                id: 'caption',
+                text: captionText({
+                  text: data.copy.caption,
+                  typeface,
+                  scale: BOW.captionScale,
+                }),
+              }),
+            },
+          ],
+        }),
         x: centerX,
-        baseline: BOW.captionBaseline + captionDrop(typeface),
+        y: BOW.numberCenterY,
       }),
     ],
     loose: sparkleBlocks(colors),

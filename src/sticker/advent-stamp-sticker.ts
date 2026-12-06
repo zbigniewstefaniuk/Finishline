@@ -3,18 +3,18 @@ import type { AdventStickerData } from '~/domain/sticker-data'
 import {
   SPECIAL_ORNAMENTS,
   paletteColors,
-  captionDrop,
   captionText,
   framed,
+  inkLine,
   numberText,
   ornamentBlocks,
   roundedRectPath,
   shape,
   smallCapsText,
-  textAt,
 } from './advent-drawing'
 import type { Ornament } from './advent-ornaments'
 import type { StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const STAMP = {
   bounds: { x: 75, y: 43, width: 210, height: 274 },
@@ -25,9 +25,9 @@ const STAMP = {
   lineWidth: 1.75,
   frameLineWidth: 1.25,
   ornament: { cy: 124, scale: 2.6 },
-  number: { size: 68, maxWidth: 150, baseline: 246 },
-  captionBaseline: 266,
-  footer: { size: 8.5, baseline: 290 },
+  number: { size: 68, maxWidth: 150 },
+  footerSize: 8.5,
+  textCenterY: 234,
 } as const
 
 const DAILY_MOTIFS: Ornament[] = [
@@ -124,23 +124,31 @@ export function layoutAdventStampSticker(data: AdventStickerData): StickerLayout
         scale: STAMP.ornament.scale,
         colors,
       }),
-      textAt({
-        id: 'number',
-        text: numberText({ text: data.copy.number, typeface, ...STAMP.number }),
+      ...centredAt({
+        item: textStack({
+          number: inkLine({
+            id: 'number',
+            text: numberText({ text: data.copy.number, typeface, ...STAMP.number }),
+          }),
+          below: [
+            {
+              gap: 'caption',
+              item: inkLine({
+                id: 'caption',
+                text: captionText({ text: data.copy.caption, typeface }),
+              }),
+            },
+            {
+              gap: 'footer',
+              item: inkLine({
+                id: 'footer',
+                text: smallCapsText({ text: data.copy.footer, size: STAMP.footerSize }),
+              }),
+            },
+          ],
+        }),
         x: centerX,
-        baseline: STAMP.number.baseline,
-      }),
-      textAt({
-        id: 'caption',
-        text: captionText({ text: data.copy.caption, typeface }),
-        x: centerX,
-        baseline: STAMP.captionBaseline + captionDrop(typeface),
-      }),
-      textAt({
-        id: 'footer',
-        text: smallCapsText({ text: data.copy.footer, size: STAMP.footer.size }),
-        x: centerX,
-        baseline: STAMP.footer.baseline,
+        y: STAMP.textCenterY,
       }),
     ],
   })

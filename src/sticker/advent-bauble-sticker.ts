@@ -1,18 +1,18 @@
 import type { AdventStickerData } from '~/domain/sticker-data'
 import {
   paletteColors,
-  captionDrop,
   captionText,
   circlePath,
   framed,
+  inkLine,
   kickerText,
   numberText,
   ornamentBlocks,
   roundedRectPath,
   shape,
-  textAt,
 } from './advent-drawing'
 import type { StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const BAUBLE = {
   bounds: { x: 75, y: 30, width: 210, height: 280 },
@@ -25,9 +25,9 @@ const BAUBLE = {
   bands: 'M93 150Q180 186 267 150M86 162Q180 198 274 162',
   lineWidth: 1.75,
   bandWidth: 1.5,
-  kickerBaseline: 140,
-  number: { size: 96, maxWidth: 170, baseline: 268 },
-  captionBaseline: 290,
+  kickerCenterY: 136,
+  number: { size: 96, maxWidth: 170 },
+  numberCenterY: 238,
 } as const
 
 export function layoutAdventBaubleSticker(data: AdventStickerData): StickerLayout {
@@ -80,23 +80,29 @@ export function layoutAdventBaubleSticker(data: AdventStickerData): StickerLayou
         lineWidth: BAUBLE.bandWidth,
         opacity: colors.accentOpacity,
       }),
-      textAt({
-        id: 'kicker',
-        text: kickerText(data.copy.kicker),
+      ...centredAt({
+        item: inkLine({ id: 'kicker', text: kickerText(data.copy.kicker) }),
         x: centerX,
-        baseline: BAUBLE.kickerBaseline,
+        y: BAUBLE.kickerCenterY,
       }),
-      textAt({
-        id: 'number',
-        text: numberText({ text: data.copy.number, typeface, ...BAUBLE.number }),
+      ...centredAt({
+        item: textStack({
+          number: inkLine({
+            id: 'number',
+            text: numberText({ text: data.copy.number, typeface, ...BAUBLE.number }),
+          }),
+          below: [
+            {
+              gap: 'caption',
+              item: inkLine({
+                id: 'caption',
+                text: captionText({ text: data.copy.caption, typeface }),
+              }),
+            },
+          ],
+        }),
         x: centerX,
-        baseline: BAUBLE.number.baseline,
-      }),
-      textAt({
-        id: 'caption',
-        text: captionText({ text: data.copy.caption, typeface }),
-        x: centerX,
-        baseline: BAUBLE.captionBaseline + captionDrop(typeface),
+        y: BAUBLE.numberCenterY,
       }),
     ],
   })

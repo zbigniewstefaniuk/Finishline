@@ -2,6 +2,7 @@ import type { AdventStickerData } from '~/domain/sticker-data'
 import {
   paletteColors,
   captionText,
+  inkLine,
   kickerText,
   numberText,
   roundedRectPath,
@@ -11,18 +12,16 @@ import { SNOW_MARGIN, snowBlocks, snowCapPath } from './snow'
 import {
   OPACITY,
   STICKER_PADDING,
-  textBlock,
   type Block,
-  type MeasuredText,
   type StickerLayout,
 } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const DOOR = {
   width: 192,
   height: 224,
   radius: 20,
   lineWidth: 1.75,
-  paddingY: 24,
   numberSize: 120,
   numberInset: 16,
   snowInset: 7,
@@ -32,21 +31,37 @@ const DOOR = {
 export function layoutAdventDoorSticker(data: AdventStickerData): StickerLayout {
   const colors = paletteColors({ palette: data.look.palette, ink: data.ink })
   const { typeface } = data.look
-  const top = kickerText(data.copy.kicker)
-  const number = numberText({
-    text: data.copy.number,
-    typeface,
-    size: DOOR.numberSize,
-    maxWidth: DOOR.width - DOOR.numberInset * 2,
+  const stack = textStack({
+    above: [
+      {
+        gap: 'title',
+        item: inkLine({ id: 'door-top', text: kickerText(data.copy.kicker) }),
+      },
+    ],
+    number: inkLine({
+      id: 'door-number',
+      text: numberText({
+        text: data.copy.number,
+        typeface,
+        size: DOOR.numberSize,
+        maxWidth: DOOR.width - DOOR.numberInset * 2,
+      }),
+    }),
+    below: [
+      {
+        gap: 'caption',
+        item: inkLine({
+          id: 'door-bottom',
+          text: captionText({ text: data.copy.caption, typeface }),
+        }),
+      },
+    ],
   })
-  const bottom = captionText({ text: data.copy.caption, typeface })
 
   const doorX = SNOW_MARGIN.side + STICKER_PADDING
   const doorY = SNOW_MARGIN.top
   const width = DOOR.width + doorX * 2
   const height = doorY + DOOR.height + STICKER_PADDING
-  const centerX = width / 2
-  const centered = (text: MeasuredText) => centerX - text.width / 2
   const strokeInset = DOOR.lineWidth / 2
 
   const blocks: Block[] = [
@@ -72,19 +87,7 @@ export function layoutAdventDoorSticker(data: AdventStickerData): StickerLayout 
       opacity: OPACITY.full,
       fill: 'ink',
     },
-    textBlock({ id: 'door-top', text: top, x: centered(top), y: doorY + DOOR.paddingY }),
-    textBlock({
-      id: 'door-number',
-      text: number,
-      x: centered(number),
-      y: doorY + (DOOR.height - number.height) / 2,
-    }),
-    textBlock({
-      id: 'door-bottom',
-      text: bottom,
-      x: centered(bottom),
-      y: doorY + DOOR.height - DOOR.paddingY - bottom.height,
-    }),
+    ...centredAt({ item: stack, x: width / 2, y: doorY + DOOR.height / 2 }),
   ]
 
   return {
