@@ -87,15 +87,20 @@ src/styles.css        the preset's tokens (dark via prefers-color-scheme) and th
   badge on top, shifts the layout down and scatters snowflakes (`src/sticker/snow.ts`) in the
   widened margins.
 - Editor modes: `EditorState.mode` is Workout or Advent. Advent needs no workout: the sport row
-  and workout fields give way to Date, Number (Day / Countdown) and Shuffle. `StickerOptions.advent`
-  holds count, layout, palette, typeface and cut-out edge; it is saved to
+  and workout fields give way to Date, Number (Day / Countdown), Title (On / Off), Format (only
+  with Title on and the Day count) and Look. `StickerOptions.advent` holds count, title, date
+  style, layout, palette, typeface, cut-out edge and the kept parts; it is saved to
   localStorage (`saved-advent-options.ts`) and survives New, so a daily series keeps its look.
-  The drawer has Layout (Line and Watercolour rows), Colours and Ink (line layouts), Cut-out edge
-  and Type. Shuffle stays in the current family and always draws a new `seed`. Sticker text is
-  English dates only (`Day 04`, `Dec 04`, `04 Dec 2026`) and never says Advent; a test pins it.
-  `stickerSourceOf` builds the text with `adventCopy` (`src/domain/advent.ts`: St Nicholas,
-  Christmas Eve and Christmas are named days with their own ornament). New keeps the mode; a
-  screenshot upload switches back to Workout.
+  Look is the guided path: Shuffle plus a Keep chip per part (Layout, Colours, Type; no Colours
+  for watercolour). Shuffle stays in the current family, gives every part that isn't kept a new
+  value and always draws a new `seed`; with everything kept a line look can't shuffle. The drawer
+  is the exact path: Layout (Line and Watercolour rows), Colours and Ink (line layouts), Cut-out
+  edge and Type. Sticker text is English dates only and never says Advent; a test pins it.
+  `stickerSourceOf` builds the text with `adventCopy` (`src/domain/advent.ts`): one title line
+  (`kicker`, `dayLabel` and `footer` carry the same text, all `''` with Title off) written as
+  `Day 04`, `Dec 04`, `4 December` or nothing (Number only). St Nicholas, Christmas Eve and
+  Christmas are named days that keep their name and have their own ornament. New keeps the mode;
+  a screenshot upload switches back to Workout.
 - Advent layouts draw in tones (ink, accent, paper) from the palette (`advent-drawing.ts`); Snow
   has no paper. `renderSticker` adds the cut-out edge for a colour palette: the layout's blocks
   dilated into a white (Bow: paper-coloured) silhouette with a soft shadow; `loose` blocks

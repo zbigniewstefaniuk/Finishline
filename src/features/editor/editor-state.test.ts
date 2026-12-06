@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ADVENT_OPTIONS } from '~/domain/advent-look'
+import { DEFAULT_ADVENT_OPTIONS, type AdventOptions } from '~/domain/advent-look'
 import {
   createEditorState,
   editorReducer,
@@ -385,6 +385,29 @@ describe('advent mode', () => {
         },
         ink: 'dark',
       },
+    })
+  })
+
+  it('drops the title line when the title is off and writes the picked date style', () => {
+    const titleOf = (options: Partial<AdventOptions>) => {
+      const state = apply(
+        { type: 'set-mode', mode: 'advent' },
+        { type: 'set-date', date: SEVENTH },
+        { type: 'set-advent', options },
+      )
+      const source = stickerSourceOf(state)
+      return source?.kind === 'advent' ? source.data.copy : null
+    }
+    expect(titleOf({ dateStyle: 'long' })).toMatchObject({
+      kicker: '7 December',
+      dayLabel: '7 December',
+      footer: '7 December',
+    })
+    expect(titleOf({ showsTitle: false })).toMatchObject({
+      kicker: '',
+      dayLabel: '',
+      footer: '',
+      number: '7',
     })
   })
 
