@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from 'react'
+import { useRef, useState, type Dispatch } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { cn } from '~/lib/utils'
 import type { StickerImage } from '~/sticker/render-sticker'
@@ -13,6 +13,7 @@ import { usePreviewGestures } from './use-preview-gestures'
 const BACKGROUND_LABELS = {
   dark: 'Dark',
   light: 'Light',
+  photo: 'Photo',
 } as const satisfies Record<PreviewBackground, string>
 
 export type PreviewPager = {
@@ -27,6 +28,7 @@ export function PreviewStage({
   pager,
   isEmpty,
   background,
+  photoUrl,
   dispatch,
   onLongPress,
 }: {
@@ -35,10 +37,12 @@ export function PreviewStage({
   pager: PreviewPager
   isEmpty: boolean
   background: PreviewBackground
+  photoUrl: string | null
   dispatch: Dispatch<EditorAction>
   onLongPress: () => void
 }) {
-  const otherBackground = PREVIEW_BACKGROUNDS.find((key) => key !== background)
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const shownPhotoUrl = background === 'photo' ? photoUrl : null
   const [entry, setEntry] = useState<{
     page: string | null
     side: EntrySide | null
@@ -56,10 +60,7 @@ export function PreviewStage({
   const isSwitchingPage = image !== null && renderedPage !== pager.current
   const gestures = usePreviewGestures({
     onSwipe: (gesture) => dispatch({ type: 'swipe-preview', gesture }),
-    onDoubleTap: () => {
-      if (otherBackground)
-        dispatch({ type: 'set-background', background: otherBackground })
-    },
+    onDoubleTap: () => dispatch({ type: 'cycle-background' }),
     onLongPress,
   })
 
@@ -69,6 +70,14 @@ export function PreviewStage({
       data-background={background}
       aria-label="Sticker preview. Swipe to change style, double-tap to switch background, hold to copy."
     >
+      {shownPhotoUrl ? (
+        <img
+          src={shownPhotoUrl}
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      ) : null}
       <div
         className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing"
         onContextMenu={(event) => event.preventDefault()}
@@ -136,8 +145,12 @@ export function PreviewStage({
         className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-(--pill-material) p-1"
         value={[background]}
         onValueChange={(next: unknown[]) => {
-          const picked = PREVIEW_BACKGROUNDS.find((key) => next.includes(key))
-          if (picked) dispatch({ type: 'set-background', background: picked })
+          const picked =
+            PREVIEW_BACKGROUNDS.find((key) => next.includes(key)) ?? background
+          const choosesPhoto =
+            picked === 'photo' && (background === 'photo' || photoUrl === null)
+          if (choosesPhoto) photoInputRef.current?.click()
+          else dispatch({ type: 'set-background', background: picked })
         }}
       >
         {PREVIEW_BACKGROUNDS.map((key) => (
@@ -150,6 +163,19 @@ export function PreviewStage({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (!file) return
+          if (photoUrl) URL.revokeObjectURL(photoUrl)
+          dispatch({ type: 'set-photo', url: URL.createObjectURL(file) })
+        }}
+      />
     </section>
   )
 }

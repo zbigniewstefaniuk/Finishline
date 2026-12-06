@@ -14,7 +14,8 @@
 ## How it works
 
 1. Type your stats, or import a screenshot of your workout.
-2. Pick a layout. Swipe the preview to change it, double-tap to flip the background.
+2. Pick a layout. Swipe the preview to change it, double-tap to switch the background, or
+   pick Photo to check the sticker on your own Story photo (it never leaves your device).
 3. Copy (or hold the preview), open your Story, paste.
 
 The sticker is a 3x PNG with a transparent background. Everything runs in the browser:

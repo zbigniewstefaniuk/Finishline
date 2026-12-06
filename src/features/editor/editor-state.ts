@@ -30,7 +30,7 @@ import {
 import type { WorkoutScan } from '~/domain/workout-scan'
 import type { SwipeGesture } from './preview-gestures'
 
-export const PREVIEW_BACKGROUNDS = ['dark', 'light'] as const
+export const PREVIEW_BACKGROUNDS = ['dark', 'light', 'photo'] as const
 
 export type PreviewBackground = (typeof PREVIEW_BACKGROUNDS)[number]
 
@@ -75,6 +75,7 @@ export type EditorState = {
   form: EditorForm
   sticker: StickerOptions
   background: PreviewBackground
+  photoUrl: string | null
   lastWorkout: Workout | null
   notice: EditorNotice | null
 }
@@ -94,6 +95,8 @@ export type EditorAction =
   | { type: 'select-preview-page'; index: number }
   | { type: 'set-mode'; mode: EditorMode }
   | { type: 'set-background'; background: PreviewBackground }
+  | { type: 'cycle-background' }
+  | { type: 'set-photo'; url: string }
   | { type: 'apply-scan'; scan: WorkoutScan }
   | { type: 'start-new'; today: Date }
   | { type: 'undo' }
@@ -105,6 +108,8 @@ type EditAction = Exclude<
     type:
       | 'set-mode'
       | 'set-background'
+      | 'cycle-background'
+      | 'set-photo'
       | 'apply-scan'
       | 'start-new'
       | 'undo'
@@ -250,6 +255,7 @@ export function createEditorState({
     form,
     sticker: { ...DEFAULT_STICKER, advent },
     background: 'dark',
+    photoUrl: null,
     lastWorkout: readForm(form).workout,
     notice: null,
   }
@@ -406,9 +412,18 @@ function startNew({ state, today }: { state: EditorState; today: Date }): Editor
     form: blankForm(today),
     sticker: { ...DEFAULT_STICKER, advent: state.sticker.advent },
     background: state.background,
+    photoUrl: state.photoUrl,
     lastWorkout: null,
     notice: { kind: 'started-new', previous: snapshotOf(state) },
   }
+}
+
+function nextBackground({ background, photoUrl }: EditorState) {
+  const choices: readonly PreviewBackground[] =
+    photoUrl === null
+      ? PREVIEW_BACKGROUNDS.filter((key) => key !== 'photo')
+      : PREVIEW_BACKGROUNDS
+  return choices[(choices.indexOf(background) + 1) % choices.length] ?? background
 }
 
 function undo(state: EditorState): EditorState {
@@ -480,6 +495,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case 'set-background': {
       return { ...state, background: action.background }
+    }
+    case 'cycle-background': {
+      return { ...state, background: nextBackground(state) }
+    }
+    case 'set-photo': {
+      return { ...state, background: 'photo', photoUrl: action.url }
     }
     case 'apply-scan': {
       return applyScan({ state, scan: action.scan })

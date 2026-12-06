@@ -59,6 +59,7 @@ type StickerOutputProps = {
   pager: PreviewPager
   canExport: boolean
   background: PreviewBackground
+  photoUrl: string | null
   dispatch: Dispatch<EditorAction>
   optionsDrawer: ReactNode
 }
@@ -68,6 +69,7 @@ function StickerOutput({
   pager,
   canExport,
   background,
+  photoUrl,
   dispatch,
   optionsDrawer,
 }: StickerOutputProps) {
@@ -85,6 +87,7 @@ function StickerOutput({
         pager={pager}
         isEmpty={source === null}
         background={background}
+        photoUrl={photoUrl}
         dispatch={dispatch}
         onLongPress={() => {
           if (exportable) void stickerCopy.copy(exportable)
@@ -146,6 +149,7 @@ export function EditorScreen() {
               pager={pager}
               isEmpty={stickerSource === null}
               background={state.background}
+              photoUrl={state.photoUrl}
               dispatch={dispatch}
               onLongPress={() => undefined}
             />
@@ -160,6 +164,7 @@ export function EditorScreen() {
           pager={pager}
           canExport={isAdvent || workout !== null}
           background={state.background}
+          photoUrl={state.photoUrl}
           dispatch={dispatch}
           optionsDrawer={optionsDrawer}
         />
