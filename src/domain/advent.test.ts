@@ -5,6 +5,8 @@ import {
   adventCopy,
   adventDay,
   daysToChristmas,
+  plannedDates,
+  stickerFileName,
   type AdventWording,
 } from './advent'
 
@@ -155,5 +157,37 @@ describe('adventCopy', () => {
       ),
     )
     expect(texts.filter((text) => /advent/i.test(text))).toEqual([])
+  })
+})
+
+describe('plannedDates', () => {
+  const daysOf = (dates: Date[]) => dates.map((date) => date.getDate())
+
+  it('plans a week from the sticker date', () => {
+    const dates = plannedDates({ start: new Date(2026, 11, 6), range: 'week' })
+    expect(daysOf(dates)).toEqual([6, 7, 8, 9, 10, 11, 12])
+    expect(dates.every((date) => date.getMonth() === 11)).toBe(true)
+  })
+
+  it('stops the week at Christmas Eve', () => {
+    const dates = plannedDates({ start: new Date(2026, 11, 21), range: 'week' })
+    expect(daysOf(dates)).toEqual([21, 22, 23, 24])
+  })
+
+  it('plans the rest of Advent up to Christmas Eve', () => {
+    const dates = plannedDates({ start: new Date(2026, 11, 20), range: 'rest-of-advent' })
+    expect(daysOf(dates)).toEqual([20, 21, 22, 23, 24])
+  })
+
+  it('plans nothing outside Advent', () => {
+    expect(plannedDates({ start: new Date(2026, 10, 30), range: 'week' })).toEqual([])
+    expect(plannedDates({ start: new Date(2026, 11, 25), range: 'week' })).toEqual([])
+  })
+})
+
+describe('stickerFileName', () => {
+  it('names the file after the day', () => {
+    expect(stickerFileName(new Date(2026, 11, 4))).toBe('finishline-dec-04.png')
+    expect(stickerFileName(new Date(2026, 11, 24))).toBe('finishline-dec-24.png')
   })
 })
