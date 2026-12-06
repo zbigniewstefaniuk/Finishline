@@ -1,22 +1,15 @@
 import type { AdventStickerData } from '~/domain/sticker-data'
-import {
-  captionDrop,
-  captionText,
-  framed,
-  kickerText,
-  numberText,
-  textAt,
-} from './advent-drawing'
+import { captionText, framed, inkLine, kickerText, numberText } from './advent-drawing'
 import { PAINTED_COLORS, featuredArt, paintAt, tiltOf } from './advent-painting'
 import type { StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 
 const MOTIF = {
   bounds: { x: 0, y: 0, width: 240, height: 340 },
   centerX: 120,
   art: { cy: 110, size: 190 },
-  kickerBaseline: 228,
-  number: { size: 80, maxWidth: 200, baseline: 300 },
-  captionBaseline: 322,
+  number: { size: 80, maxWidth: 200 },
+  textCenterY: 272,
 } as const
 
 export function layoutAdventMotifSticker(data: AdventStickerData): StickerLayout {
@@ -35,24 +28,34 @@ export function layoutAdventMotifSticker(data: AdventStickerData): StickerLayout
         size: MOTIF.art.size,
         rotate: tiltOf(seed),
       }),
-      textAt({
-        id: 'kicker',
-        text: kickerText(data.copy.kicker),
+      ...centredAt({
+        item: textStack({
+          above: [
+            {
+              gap: 'title',
+              item: inkLine({
+                id: 'kicker',
+                text: kickerText(data.copy.kicker),
+                tone: 'accent',
+              }),
+            },
+          ],
+          number: inkLine({
+            id: 'number',
+            text: numberText({ text: data.copy.number, typeface, ...MOTIF.number }),
+          }),
+          below: [
+            {
+              gap: 'caption',
+              item: inkLine({
+                id: 'caption',
+                text: captionText({ text: data.copy.caption, typeface }),
+              }),
+            },
+          ],
+        }),
         x: centerX,
-        baseline: MOTIF.kickerBaseline,
-        tone: 'accent',
-      }),
-      textAt({
-        id: 'number',
-        text: numberText({ text: data.copy.number, typeface, ...MOTIF.number }),
-        x: centerX,
-        baseline: MOTIF.number.baseline,
-      }),
-      textAt({
-        id: 'caption',
-        text: captionText({ text: data.copy.caption, typeface }),
-        x: centerX,
-        baseline: MOTIF.captionBaseline + captionDrop(typeface),
+        y: MOTIF.textCenterY,
       }),
     ],
   })

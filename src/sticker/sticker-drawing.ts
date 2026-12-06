@@ -131,6 +131,57 @@ function trackingOf(spec: TextSpec) {
   return spec.tracking * spec.size
 }
 
+const LOWERCASE = /\p{Ll}/u
+const CAP_REFERENCE = 'H'
+
+function characterLefts({
+  context,
+  run,
+}: {
+  context: CanvasRenderingContext2D
+  run: Run
+}) {
+  const characters = Array.from(run.text)
+  return characters.map(
+    (_character, index) =>
+      context.measureText(characters.slice(0, index).join('')).width +
+      trackingOf(run.spec) * index,
+  )
+}
+
+function inkOfRun(run: PlacedRun) {
+  MEASURING_CONTEXT.font = fontOf(run.spec)
+  const lefts = characterLefts({ context: MEASURING_CONTEXT, run })
+  const heightReference = LOWERCASE.test(run.text) ? CAP_REFERENCE : run.text
+  const glyphs = Array.from(run.text).flatMap((character, index) => {
+    if (!character.trim()) return []
+    const metrics = MEASURING_CONTEXT.measureText(character)
+    const origin = run.x + (lefts[index] ?? 0)
+    return [
+      {
+        left: origin - metrics.actualBoundingBoxLeft,
+        right: origin + metrics.actualBoundingBoxRight,
+      },
+    ]
+  })
+  const capHeight = MEASURING_CONTEXT.measureText(heightReference).actualBoundingBoxAscent
+  return { glyphs, capHeight }
+}
+
+export function inkOf(text: MeasuredText) {
+  const runs = text.runs.map(inkOfRun)
+  const glyphs = runs.flatMap((run) => run.glyphs)
+  if (glyphs.length === 0) {
+    return { left: 0, right: 0, top: text.baseline, bottom: text.baseline }
+  }
+  return {
+    left: Math.min(...glyphs.map((glyph) => glyph.left)),
+    right: Math.max(...glyphs.map((glyph) => glyph.right)),
+    top: text.baseline - Math.max(...runs.map((run) => run.capHeight)),
+    bottom: text.baseline,
+  }
+}
+
 function measureRun(run: Run) {
   MEASURING_CONTEXT.font = fontOf(run.spec)
   const metrics = MEASURING_CONTEXT.measureText(run.text)
@@ -234,11 +285,9 @@ function drawRun({
 }) {
   context.font = fontOf(run.spec)
   context.globalAlpha = run.spec.opacity
-  const characters = Array.from(run.text)
-  for (const [index, character] of characters.entries()) {
-    const prefix = characters.slice(0, index).join('')
-    const left = context.measureText(prefix).width + trackingOf(run.spec) * index
-    context.fillText(character, origin.x + run.x + left, origin.y)
+  const lefts = characterLefts({ context, run })
+  for (const [index, character] of Array.from(run.text).entries()) {
+    context.fillText(character, origin.x + run.x + (lefts[index] ?? 0), origin.y)
   }
 }
 

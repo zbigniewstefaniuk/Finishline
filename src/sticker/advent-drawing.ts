@@ -7,9 +7,11 @@ import {
   INK_COLORS,
   OPACITY,
   STICKER_PADDING,
+  inkOf,
   measureText,
   type Block,
   type MeasuredText,
+  type Placeable,
   type StickerLayout,
   type TextSpec,
   type Tone,
@@ -65,8 +67,6 @@ const CAPTION = {
     isItalic: true,
   },
 } as const satisfies Record<AdventTypeface, TextSpec>
-
-const SERIF_CAPTION_DROP = 4
 
 export type AdventColors = {
   ink: string
@@ -146,27 +146,23 @@ export function captionText({
   return measureText([{ text: shown, spec }])
 }
 
-export function captionDrop(typeface: AdventTypeface) {
-  return typeface === 'serif' ? SERIF_CAPTION_DROP : 0
-}
-
-export function textAt({
+export function inkLine({
   id,
   text,
-  x,
-  baseline,
-  align = 'center',
   tone,
 }: {
   id: string
   text: MeasuredText
-  x: number
-  baseline: number
-  align?: 'center' | 'start'
   tone?: Tone
-}): Block {
-  const left = align === 'center' ? x - text.width / 2 : x
-  return { kind: 'text', id, text, x: left, y: baseline - text.baseline, tone }
+}): Placeable {
+  const ink = inkOf(text)
+  return {
+    width: ink.right - ink.left,
+    height: ink.bottom - ink.top,
+    place: ({ x, y }) => [
+      { kind: 'text', id, text, x: x - ink.left, y: y - ink.top, tone },
+    ],
+  }
 }
 
 export function shape({

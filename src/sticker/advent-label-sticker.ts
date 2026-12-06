@@ -1,14 +1,8 @@
 import type { AdventStickerData } from '~/domain/sticker-data'
-import {
-  captionDrop,
-  captionText,
-  framed,
-  kickerText,
-  numberText,
-  textAt,
-} from './advent-drawing'
+import { captionText, framed, inkLine, kickerText, numberText } from './advent-drawing'
 import { PAINTED_COLORS, paintAt, paintedArt } from './advent-painting'
 import type { Block, StickerLayout } from './sticker-drawing'
+import { centredAt, textStack } from './text-stack'
 import { dabs, ellipse, wash, type Point } from './watercolor'
 import { WATERCOLOR_COLORS, type PaintedMotif } from './watercolor-motifs'
 
@@ -23,9 +17,8 @@ const LABEL = {
   dots: { rx: 95, ry: 115, count: 44, radius: 1.6 },
   bow: { cy: 50, size: 110 },
   holly: { cy: 312, size: 80 },
-  kickerBaseline: 132,
-  number: { size: 100, maxWidth: 160, baseline: 224 },
-  captionBaseline: 254,
+  number: { size: 100, maxWidth: 160 },
+  textCenterY: 188,
 } as const
 
 const BORDERS = [
@@ -114,24 +107,34 @@ export function layoutAdventLabelSticker(data: AdventStickerData): StickerLayout
         cy: LABEL.bow.cy,
         size: LABEL.bow.size,
       }),
-      textAt({
-        id: 'kicker',
-        text: kickerText(data.copy.kicker),
+      ...centredAt({
+        item: textStack({
+          above: [
+            {
+              gap: 'title',
+              item: inkLine({
+                id: 'kicker',
+                text: kickerText(data.copy.kicker),
+                tone: 'accent',
+              }),
+            },
+          ],
+          number: inkLine({
+            id: 'number',
+            text: numberText({ text: data.copy.number, typeface, ...LABEL.number }),
+          }),
+          below: [
+            {
+              gap: 'caption',
+              item: inkLine({
+                id: 'caption',
+                text: captionText({ text: data.copy.caption, typeface }),
+              }),
+            },
+          ],
+        }),
         x: centerX,
-        baseline: LABEL.kickerBaseline,
-        tone: 'accent',
-      }),
-      textAt({
-        id: 'number',
-        text: numberText({ text: data.copy.number, typeface, ...LABEL.number }),
-        x: centerX,
-        baseline: LABEL.number.baseline,
-      }),
-      textAt({
-        id: 'caption',
-        text: captionText({ text: data.copy.caption, typeface }),
-        x: centerX,
-        baseline: LABEL.captionBaseline + captionDrop(typeface),
+        y: LABEL.textCenterY,
       }),
     ],
   })
