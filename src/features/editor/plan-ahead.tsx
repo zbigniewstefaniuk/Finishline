@@ -39,6 +39,7 @@ type PlanAheadProps = {
   date: Date
   sticker: StickerOptions
   background: PreviewBackground
+  photoUrl: string | null
 }
 
 function usePreparedStickers({
@@ -75,7 +76,8 @@ function usePreparedStickers({
   return prepared.slice(0, count)
 }
 
-function PlanAheadSheet({ date, sticker, background }: PlanAheadProps) {
+function PlanAheadSheet({ date, sticker, background, photoUrl }: PlanAheadProps) {
+  const shownPhotoUrl = background === 'photo' ? photoUrl : null
   const [range, setRange] = useState<PlanRange>('week')
   const dates = plannedDates({ start: date, range })
   const count = dates.length
@@ -112,29 +114,39 @@ function PlanAheadSheet({ date, sticker, background }: PlanAheadProps) {
             />
           </div>
         ) : null}
-        <ul
-          className="stage grid grid-cols-4 gap-2 rounded-3xl p-3"
+        <div
+          className="stage relative overflow-hidden rounded-3xl"
           data-background={background}
         >
-          {dates.map((day, index) => {
-            const file = files[index]
-            return (
-              <li
-                key={day.getDate()}
-                className="flex aspect-square items-center justify-center"
-              >
-                {file ? (
-                  <img
-                    src={file.image.url}
-                    alt={datedTitle({ date: day, dateStyle: 'short' })}
-                    draggable={false}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
+          {shownPhotoUrl ? (
+            <img
+              src={shownPhotoUrl}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute inset-0 size-full object-cover"
+            />
+          ) : null}
+          <ul className="relative grid grid-cols-4 gap-2 p-3">
+            {dates.map((day, index) => {
+              const file = files[index]
+              return (
+                <li
+                  key={day.getDate()}
+                  className="flex aspect-square items-center justify-center"
+                >
+                  {file ? (
+                    <img
+                      src={file.image.url}
+                      alt={datedTitle({ date: day, dateStyle: 'short' })}
+                      draggable={false}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </div>
       <DrawerFooter className="flex-row gap-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <DrawerClose
@@ -162,7 +174,7 @@ function PlanAheadSheet({ date, sticker, background }: PlanAheadProps) {
   )
 }
 
-export function PlanAhead({ date, sticker, background }: PlanAheadProps) {
+export function PlanAhead({ date, sticker, background, photoUrl }: PlanAheadProps) {
   const restOfAdvent = plannedDates({ start: date, range: 'rest-of-advent' })
   if (restOfAdvent.length < MIN_PLANNED_DAYS) return null
 
@@ -180,7 +192,12 @@ export function PlanAhead({ date, sticker, background }: PlanAheadProps) {
         </DrawerTrigger>
       </FieldRow>
       <DrawerContent>
-        <PlanAheadSheet date={date} sticker={sticker} background={background} />
+        <PlanAheadSheet
+          date={date}
+          sticker={sticker}
+          background={background}
+          photoUrl={photoUrl}
+        />
       </DrawerContent>
     </Drawer>
   )

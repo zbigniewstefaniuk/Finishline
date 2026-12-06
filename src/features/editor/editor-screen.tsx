@@ -179,6 +179,7 @@ export function EditorScreen() {
               date={state.form.date}
               sticker={state.sticker}
               background={state.background}
+              photoUrl={state.photoUrl}
               notice={state.notice}
               dispatch={dispatch}
             />

@@ -203,12 +203,14 @@ export function AdventFields({
   date,
   sticker,
   background,
+  photoUrl,
   notice,
   dispatch,
 }: {
   date: Date
   sticker: StickerOptions
   background: PreviewBackground
+  photoUrl: string | null
   notice: EditorNotice | null
   dispatch: Dispatch<EditorAction>
 }) {
@@ -253,7 +255,12 @@ export function AdventFields({
         <FormatField date={date} title={title} options={options} dispatch={dispatch} />
       ) : null}
       <LookField options={options} dispatch={dispatch} />
-      <PlanAhead date={date} sticker={sticker} background={background} />
+      <PlanAhead
+        date={date}
+        sticker={sticker}
+        background={background}
+        photoUrl={photoUrl}
+      />
     </FieldSet>
   )
 }
