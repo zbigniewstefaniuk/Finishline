@@ -74,6 +74,11 @@ src/styles.css        the preset's tokens (dark via prefers-color-scheme) and th
 - Copy and Share must call `navigator.clipboard.write` / `navigator.share` synchronously inside
   the click handler (iOS Safari drops the user gesture after an `await`). Both need a secure
   context: test on a phone over HTTPS, not a LAN `http://` address.
+- Plan ahead (`plan-ahead.tsx`, the last Advent row, shown 1–23 December) exports the next 7
+  days or the days up to 24 December in the current look, changing only the date
+  (`adventSourceOf`). Its sheet renders one sticker per timer tick while open, so the Share tap
+  only builds files: `sendStickers` shares them with `navigator.share({ files })` when
+  `canShare` allows, else downloads each one. Files are named like `finishline-dec-04.png`.
 - New sport: add it to `ACTIVITIES` (`src/domain/activity.ts`), `ACTIVITY_ICONS` and, for a
   new pace style, `PACE_STYLES` and `PACE_METERS` (`src/domain/pace.ts`) and `PACE_ERRORS`
   (`editor-state.ts`). Optionally add its keywords to

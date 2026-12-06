@@ -18,6 +18,7 @@ import { layoutBibSticker } from './bib-sticker'
 import { layoutCaptionSticker } from './caption-sticker'
 import { layoutEditorialSticker } from './editorial-sticker'
 import { layoutGridSticker } from './grid-sticker'
+import { loadIllustrations } from './illustrations'
 import { layoutMinimalSticker } from './minimal-sticker'
 import { withSeasonBadge, type BadgeAlign } from './season-badge'
 import {
@@ -28,6 +29,7 @@ import {
   type StickerLayout,
 } from './sticker-drawing'
 import { layoutStackSticker } from './stack-sticker'
+import { STICKER_FONTS_READY, loadSerifFonts } from './sticker-fonts'
 import { layoutStripSticker } from './strip-sticker'
 
 const STICKER_LAYOUTS = {
@@ -149,6 +151,16 @@ function layoutWorkoutSticker(data: StickerData) {
   const plain = layoutSticker(data)
   if (data.badge === null) return plain
   return withSeasonBadge({ layout: plain, label: data.badge, align: badgeAlign })
+}
+
+export function stickerAssets(source: StickerSource | null) {
+  if (source?.kind !== 'advent') return [STICKER_FONTS_READY]
+  const { typeface, layout } = source.data.look
+  return [
+    STICKER_FONTS_READY,
+    ...(typeface === 'serif' ? [loadSerifFonts()] : []),
+    ...(layout === 'motif' ? [loadIllustrations()] : []),
+  ]
 }
 
 export function renderSticker(source: StickerSource): StickerImage {

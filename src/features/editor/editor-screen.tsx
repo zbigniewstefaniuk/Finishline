@@ -10,9 +10,7 @@ import {
 import { Card, CardContent } from '~/components/ui/card'
 import { ADVENT_LAYOUTS } from '~/domain/advent-look'
 import { STICKER_STYLES, type StickerSource } from '~/domain/sticker-data'
-import { renderSticker } from '~/sticker/render-sticker'
-import { loadIllustrations } from '~/sticker/illustrations'
-import { STICKER_FONTS_READY, loadSerifFonts } from '~/sticker/sticker-fonts'
+import { renderSticker, stickerAssets } from '~/sticker/render-sticker'
 import { ActivityPicker } from './activity-picker'
 import { AdventFields } from './advent-fields'
 import { ChoiceChips } from './choice-chips'
@@ -73,12 +71,7 @@ function StickerOutput({
   dispatch,
   optionsDrawer,
 }: StickerOutputProps) {
-  use(STICKER_FONTS_READY)
-  const needsSerif = source?.kind === 'advent' && source.data.look.typeface === 'serif'
-  if (needsSerif) use(loadSerifFonts())
-  const needsIllustrations =
-    source?.kind === 'advent' && source.data.look.layout === 'motif'
-  if (needsIllustrations) use(loadIllustrations())
+  for (const asset of stickerAssets(source)) use(asset)
   const image = source ? renderSticker(source) : null
   const renderedPage =
     source?.kind === 'advent' ? source.data.look.layout : (source?.data.style ?? null)
@@ -179,7 +172,8 @@ export function EditorScreen() {
           {isAdvent ? (
             <AdventFields
               date={state.form.date}
-              options={advent}
+              sticker={state.sticker}
+              background={state.background}
               notice={state.notice}
               dispatch={dispatch}
             />

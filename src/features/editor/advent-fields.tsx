@@ -30,11 +30,13 @@ import {
   type AdventOptions,
 } from '~/domain/advent-look'
 import { formatList } from '~/domain/format'
+import type { StickerOptions } from '~/domain/sticker-data'
 import { ChoiceChips, OnOffChips } from './choice-chips'
 import { DateField } from './date-field'
 import { EditorNoticeBanner } from './editor-notice'
-import type { EditorAction, EditorNotice } from './editor-state'
+import type { EditorAction, EditorNotice, PreviewBackground } from './editor-state'
 import { FieldRow } from './field-row'
+import { PlanAhead } from './plan-ahead'
 import { ADVENT_LAYOUT_LABELS, PALETTE_LABELS, TYPEFACE_LABELS } from './sticker-options'
 
 const ADVENT_DATE_INPUT_ID = 'advent-date'
@@ -199,15 +201,18 @@ function LookField({
 
 export function AdventFields({
   date,
-  options,
+  sticker,
+  background,
   notice,
   dispatch,
 }: {
   date: Date
-  options: AdventOptions
+  sticker: StickerOptions
+  background: PreviewBackground
   notice: EditorNotice | null
   dispatch: Dispatch<EditorAction>
 }) {
+  const options = sticker.advent
   const title = adventTitle({ ...options, date })
   const hasFormat = options.showsTitle && options.count === 'day'
   return (
@@ -248,6 +253,7 @@ export function AdventFields({
         <FormatField date={date} title={title} options={options} dispatch={dispatch} />
       ) : null}
       <LookField options={options} dispatch={dispatch} />
+      <PlanAhead date={date} sticker={sticker} background={background} />
     </FieldSet>
   )
 }

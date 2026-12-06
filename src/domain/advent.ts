@@ -6,6 +6,10 @@ export const ADVENT_DATE_STYLES = ['day', 'short', 'long', 'number'] as const
 
 export type AdventDateStyle = (typeof ADVENT_DATE_STYLES)[number]
 
+export const PLAN_RANGES = ['week', 'rest-of-advent'] as const
+
+export type PlanRange = (typeof PLAN_RANGES)[number]
+
 export type AdventSpecialDay = 'st-nicholas' | 'christmas-eve' | 'christmas'
 
 export type AdventWording = {
@@ -28,6 +32,8 @@ const CHRISTMAS_DAY = 25
 const ADVENT_LAST_DAY = 24
 const DAY_MS = 86_400_000
 const DAY_LABEL_DIGITS = 2
+const WEEK_LENGTH = 7
+const FILE_NAME_PREFIX = 'finishline'
 
 const SPECIAL_DAYS = new Map<number, AdventSpecialDay>([
   [6, 'st-nicholas'],
@@ -55,6 +61,19 @@ const WORDS = {
 export function adventDay(date: Date) {
   const isAdvent = date.getMonth() === DECEMBER && date.getDate() <= ADVENT_LAST_DAY
   return isAdvent ? date.getDate() : null
+}
+
+export function plannedDates({ start, range }: { start: Date; range: PlanRange }) {
+  const firstDay = adventDay(start)
+  if (firstDay === null) return []
+  const lastDay =
+    range === 'week'
+      ? Math.min(firstDay + WEEK_LENGTH - 1, ADVENT_LAST_DAY)
+      : ADVENT_LAST_DAY
+  return Array.from(
+    { length: lastDay - firstDay + 1 },
+    (_, offset) => new Date(start.getFullYear(), DECEMBER, firstDay + offset),
+  )
 }
 
 function christmasOf(year: number) {
@@ -131,4 +150,9 @@ export function adventCopy(wording: AdventWording & { date: Date }): AdventCopy 
     footer: title,
     special: specialDayOf(wording.date),
   }
+}
+
+export function stickerFileName(date: Date) {
+  const slug = datedTitle({ date, dateStyle: 'short' }).toLowerCase().replace(' ', '-')
+  return `${FILE_NAME_PREFIX}-${slug}.png`
 }

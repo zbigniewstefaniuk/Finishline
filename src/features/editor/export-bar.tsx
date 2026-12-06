@@ -2,7 +2,7 @@ import { RiCheckLine } from '@remixicon/react'
 import type { ReactNode } from 'react'
 import { Button } from '~/components/ui/button'
 import { Spinner } from '~/components/ui/spinner'
-import { CAN_SHARE_FILES, downloadSticker, shareSticker } from '~/share/share-sticker'
+import { STICKER_FILE_NAME, canShareFiles, sendStickers } from '~/share/share-sticker'
 import type { StickerImage } from '~/sticker/render-sticker'
 import type { CopyState } from './copy-state'
 import { showFailure } from './use-sticker-copy'
@@ -13,14 +13,6 @@ const COPY_LABELS = {
   copied: 'Copied',
   'copy-again': 'Copy again',
 } as const satisfies Record<CopyState, string>
-
-async function share(sticker: StickerImage) {
-  try {
-    await shareSticker(sticker)
-  } catch (error) {
-    showFailure({ title: "Couldn't share the sticker", error })
-  }
-}
 
 export function ExportBar({
   image,
@@ -34,6 +26,7 @@ export function ExportBar({
   children: ReactNode
 }) {
   const isDisabled = image === null || copyState === 'copying'
+  const canShare = canShareFiles(1)
 
   return (
     <div className="fixed inset-x-0 bottom-0 mx-auto max-w-130 bg-background px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
@@ -45,11 +38,12 @@ export function ExportBar({
           disabled={isDisabled}
           onClick={() => {
             if (!image) return
-            if (CAN_SHARE_FILES) void share(image)
-            else downloadSticker(image)
+            sendStickers([{ image, name: STICKER_FILE_NAME }]).catch((error: unknown) =>
+              showFailure({ title: "Couldn't share the sticker", error }),
+            )
           }}
         >
-          {CAN_SHARE_FILES ? 'Share' : 'Download'}
+          {canShare ? 'Share' : 'Download'}
         </Button>
         <Button
           className="h-13 flex-[1.5] text-base"

@@ -255,24 +255,32 @@ export function createEditorState({
   }
 }
 
+export function adventSourceOf({
+  date,
+  sticker,
+}: {
+  date: Date
+  sticker: StickerOptions
+}): StickerSource {
+  const { count, showsTitle, dateStyle, kept, ...look } = sticker.advent
+  return {
+    kind: 'advent',
+    data: {
+      copy: adventCopy({ count, showsTitle, dateStyle, date }),
+      day: date.getDate(),
+      look,
+      ink: sticker.ink,
+    },
+  }
+}
+
 export function stickerSourceOf({
   mode,
   form,
   sticker,
   lastWorkout,
 }: EditorState): StickerSource | null {
-  if (mode === 'advent') {
-    const { count, showsTitle, dateStyle, kept, ...look } = sticker.advent
-    return {
-      kind: 'advent',
-      data: {
-        copy: adventCopy({ count, showsTitle, dateStyle, date: form.date }),
-        day: form.date.getDate(),
-        look,
-        ink: sticker.ink,
-      },
-    }
-  }
+  if (mode === 'advent') return adventSourceOf({ date: form.date, sticker })
   if (!lastWorkout) return null
   return {
     kind: 'workout',
