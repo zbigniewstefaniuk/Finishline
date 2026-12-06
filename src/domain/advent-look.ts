@@ -1,4 +1,9 @@
-import { ADVENT_COUNTS, type AdventCount } from './advent'
+import {
+  ADVENT_COUNTS,
+  ADVENT_DATE_STYLES,
+  type AdventCount,
+  type AdventDateStyle,
+} from './advent'
 
 export const LINE_LAYOUTS = ['door', 'bauble', 'tag', 'wreath', 'stamp', 'bow'] as const
 
@@ -20,6 +25,10 @@ export const ADVENT_TYPEFACES = ['sans', 'serif'] as const
 
 export type AdventTypeface = (typeof ADVENT_TYPEFACES)[number]
 
+export const ADVENT_LOOK_PARTS = ['layout', 'palette', 'typeface'] as const
+
+export type AdventLookPart = (typeof ADVENT_LOOK_PARTS)[number]
+
 export type AdventLook = {
   layout: AdventLayout
   palette: AdventPalette
@@ -30,6 +39,9 @@ export type AdventLook = {
 
 export type AdventOptions = AdventLook & {
   count: AdventCount
+  showsTitle: boolean
+  dateStyle: AdventDateStyle
+  kept: AdventLookPart[]
 }
 
 export const DEFAULT_ADVENT_OPTIONS: AdventOptions = {
@@ -39,6 +51,9 @@ export const DEFAULT_ADVENT_OPTIONS: AdventOptions = {
   typeface: 'sans',
   hasOutline: true,
   seed: 1,
+  showsTitle: true,
+  dateStyle: 'day',
+  kept: [],
 }
 
 function oneOf<Value extends string>({
@@ -51,6 +66,15 @@ function oneOf<Value extends string>({
   fallback: Value
 }) {
   return values.find((option) => option === value) ?? fallback
+}
+
+function booleanOr({ value, fallback }: { value: unknown; fallback: boolean }) {
+  return typeof value === 'boolean' ? value : fallback
+}
+
+function readKept(saved: unknown) {
+  if (!Array.isArray(saved)) return DEFAULT_ADVENT_OPTIONS.kept
+  return ADVENT_LOOK_PARTS.filter((part) => saved.includes(part))
 }
 
 export function readAdventOptions(saved: unknown): AdventOptions {
@@ -78,9 +102,15 @@ export function readAdventOptions(saved: unknown): AdventOptions {
       value: record.typeface,
       fallback: fallback.typeface,
     }),
-    hasOutline:
-      typeof record.hasOutline === 'boolean' ? record.hasOutline : fallback.hasOutline,
+    hasOutline: booleanOr({ value: record.hasOutline, fallback: fallback.hasOutline }),
     seed: Number.isSafeInteger(record.seed) ? Number(record.seed) : fallback.seed,
+    showsTitle: booleanOr({ value: record.showsTitle, fallback: fallback.showsTitle }),
+    dateStyle: oneOf({
+      values: ADVENT_DATE_STYLES,
+      value: record.dateStyle,
+      fallback: fallback.dateStyle,
+    }),
+    kept: readKept(record.kept),
   }
 }
 
@@ -88,16 +118,43 @@ export function isPaintedLayout(layout: AdventLayout): layout is PaintedLayout {
   return PAINTED_LAYOUTS.some((painted) => painted === layout)
 }
 
-function pick<Value extends string>({
+export function lookPartsOf(layout: AdventLayout): AdventLookPart[] {
+  if (isPaintedLayout(layout)) return ['layout', 'typeface']
+  return [...ADVENT_LOOK_PARTS]
+}
+
+export function shuffledParts(options: AdventOptions) {
+  return lookPartsOf(options.layout).filter((part) => !options.kept.includes(part))
+}
+
+export function canShuffle(options: AdventOptions) {
+  return isPaintedLayout(options.layout) || shuffledParts(options).length > 0
+}
+
+export function toggledKept({
+  kept,
+  part,
+}: {
+  kept: AdventLookPart[]
+  part: AdventLookPart
+}) {
+  if (kept.includes(part)) return kept.filter((keptPart) => keptPart !== part)
+  return ADVENT_LOOK_PARTS.filter(
+    (keptPart) => keptPart === part || kept.includes(keptPart),
+  )
+}
+
+function another<Value extends string>({
   values,
+  current,
   random,
-  fallback,
 }: {
   values: readonly Value[]
+  current: Value
   random: () => number
-  fallback: Value
 }) {
-  return values[Math.floor(random() * values.length)] ?? fallback
+  const others = values.filter((value) => value !== current)
+  return others[Math.floor(random() * others.length)] ?? current
 }
 
 export function shuffledAdventLook({
@@ -107,20 +164,17 @@ export function shuffledAdventLook({
   options: AdventOptions
   random: () => number
 }): AdventOptions {
+  const parts = shuffledParts(options)
+  const family = isPaintedLayout(options.layout) ? PAINTED_LAYOUTS : LINE_LAYOUTS
+  const layout = parts.includes('layout')
+    ? another({ values: family, current: options.layout, random })
+    : options.layout
+  const palette = parts.includes('palette')
+    ? another({ values: ADVENT_PALETTES, current: options.palette, random })
+    : options.palette
+  const typeface = parts.includes('typeface')
+    ? another({ values: ADVENT_TYPEFACES, current: options.typeface, random })
+    : options.typeface
   const seed = 1 + Math.floor(random() * SEED_RANGE)
-  if (isPaintedLayout(options.layout)) {
-    return {
-      ...options,
-      layout: pick({ values: PAINTED_LAYOUTS, random, fallback: options.layout }),
-      seed,
-    }
-  }
-  const otherLayouts = LINE_LAYOUTS.filter((layout) => layout !== options.layout)
-  return {
-    ...options,
-    layout: pick({ values: otherLayouts, random, fallback: options.layout }),
-    palette: pick({ values: ADVENT_PALETTES, random, fallback: options.palette }),
-    typeface: pick({ values: ADVENT_TYPEFACES, random, fallback: options.typeface }),
-    seed,
-  }
+  return { ...options, layout, palette, typeface, seed }
 }

@@ -262,11 +262,11 @@ export function stickerSourceOf({
   lastWorkout,
 }: EditorState): StickerSource | null {
   if (mode === 'advent') {
-    const { count, ...look } = sticker.advent
+    const { count, showsTitle, dateStyle, kept, ...look } = sticker.advent
     return {
       kind: 'advent',
       data: {
-        copy: adventCopy({ count, date: form.date }),
+        copy: adventCopy({ count, showsTitle, dateStyle, date: form.date }),
         day: form.date.getDate(),
         look,
         ink: sticker.ink,

@@ -2,7 +2,17 @@ export const ADVENT_COUNTS = ['day', 'countdown'] as const
 
 export type AdventCount = (typeof ADVENT_COUNTS)[number]
 
+export const ADVENT_DATE_STYLES = ['day', 'short', 'long', 'number'] as const
+
+export type AdventDateStyle = (typeof ADVENT_DATE_STYLES)[number]
+
 export type AdventSpecialDay = 'st-nicholas' | 'christmas-eve' | 'christmas'
+
+export type AdventWording = {
+  count: AdventCount
+  showsTitle: boolean
+  dateStyle: AdventDateStyle
+}
 
 export type AdventCopy = {
   kicker: string
@@ -59,55 +69,66 @@ export function daysToChristmas(date: Date) {
   return Math.round((christmas.getTime() - day.getTime()) / DAY_MS)
 }
 
-function specialDayOf(date: Date): AdventSpecialDay | null {
+export function specialDayOf(date: Date): AdventSpecialDay | null {
   if (date.getMonth() !== DECEMBER) return null
   return SPECIAL_DAYS.get(date.getDate()) ?? null
 }
 
-export function adventCopy({
-  count,
+export function datedTitle({
   date,
+  dateStyle,
 }: {
-  count: AdventCount
   date: Date
-}): AdventCopy {
+  dateStyle: AdventDateStyle
+}) {
   const day = date.getDate()
   const paddedDay = String(day).padStart(DAY_LABEL_DIGITS, '0')
-  const shortMonth = SHORT_MONTH.format(date)
+  switch (dateStyle) {
+    case 'day': {
+      return adventDay(date) === null ? WEEKDAY.format(date) : `${WORDS.day} ${paddedDay}`
+    }
+    case 'short': {
+      return `${SHORT_MONTH.format(date)} ${paddedDay}`
+    }
+    case 'long': {
+      return `${day} ${MONTH.format(date)}`
+    }
+    case 'number': {
+      return ''
+    }
+  }
+}
+
+function titleOf({
+  count,
+  dateStyle,
+  date,
+}: Omit<AdventWording, 'showsTitle'> & { date: Date }) {
   const special = specialDayOf(date)
-  const month = MONTH.format(date)
-  if (special === 'christmas') {
-    const kicker = WORDS.special.christmas
-    return {
-      kicker,
-      number: String(day),
-      caption: month,
-      dayLabel: kicker,
-      footer: kicker,
-      special,
-    }
-  }
-  if (count === 'countdown') {
-    const days = daysToChristmas(date)
-    const kicker = WORDS.countdown
-    return {
-      kicker,
-      number: String(days),
-      caption: days === 1 ? WORDS.oneDay : WORDS.manyDays,
-      dayLabel: kicker,
-      footer: kicker,
-      special,
-    }
-  }
-  const isAdvent = adventDay(date) !== null
-  const dayName = isAdvent ? `${WORDS.day} ${paddedDay}` : WEEKDAY.format(date)
-  const specialName = special ? WORDS.special[special] : null
+  if (special === 'christmas') return WORDS.special.christmas
+  if (count === 'countdown') return WORDS.countdown
+  if (special) return WORDS.special[special]
+  return datedTitle({ date, dateStyle })
+}
+
+export function adventTitle({ showsTitle, ...wording }: AdventWording & { date: Date }) {
+  return showsTitle ? titleOf(wording) : ''
+}
+
+function heroOf({ count, date }: { count: AdventCount; date: Date }) {
+  const isCountdown = count === 'countdown' && specialDayOf(date) !== 'christmas'
+  if (!isCountdown) return { number: String(date.getDate()), caption: MONTH.format(date) }
+  const days = daysToChristmas(date)
+  return { number: String(days), caption: days === 1 ? WORDS.oneDay : WORDS.manyDays }
+}
+
+export function adventCopy(wording: AdventWording & { date: Date }): AdventCopy {
+  const title = adventTitle(wording)
   return {
-    kicker: specialName ?? dayName,
-    number: String(day),
-    caption: month,
-    dayLabel: specialName ?? `${shortMonth} ${paddedDay}`,
-    footer: specialName ?? `${paddedDay} ${shortMonth} ${date.getFullYear()}`,
-    special,
+    kicker: title,
+    ...heroOf(wording),
+    dayLabel: title,
+    footer: title,
+    special: specialDayOf(wording.date),
   }
 }

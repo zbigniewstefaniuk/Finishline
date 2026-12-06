@@ -1,5 +1,12 @@
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 
+const ON_OFF = ['on', 'off'] as const
+
+const ON_OFF_LABELS = {
+  on: 'On',
+  off: 'Off',
+} as const satisfies Record<(typeof ON_OFF)[number], string>
+
 export function ChoiceChips<Value extends string>({
   values,
   labels,
@@ -30,5 +37,25 @@ export function ChoiceChips<Value extends string>({
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
+  )
+}
+
+export function OnOffChips({
+  isOn,
+  label,
+  onChange,
+}: {
+  isOn: boolean
+  label: string
+  onChange: (isOn: boolean) => void
+}) {
+  return (
+    <ChoiceChips
+      values={ON_OFF}
+      labels={ON_OFF_LABELS}
+      value={isOn ? 'on' : 'off'}
+      label={label}
+      onChange={(choice) => onChange(choice === 'on')}
+    />
   )
 }

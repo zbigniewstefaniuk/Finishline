@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { adventCopy, adventDay, daysToChristmas } from './advent'
+import {
+  ADVENT_COUNTS,
+  ADVENT_DATE_STYLES,
+  adventCopy,
+  adventDay,
+  daysToChristmas,
+  type AdventWording,
+} from './advent'
 
 describe('adventDay', () => {
   it('counts 1 to 24 December', () => {
@@ -26,42 +33,66 @@ describe('daysToChristmas', () => {
 })
 
 describe('adventCopy', () => {
-  const copyOf = ({ date, count = 'day' }: { date: Date; count?: 'day' | 'countdown' }) =>
-    adventCopy({ count, date })
+  const copyOf = ({ date, ...wording }: Partial<AdventWording> & { date: Date }) =>
+    adventCopy({ count: 'day', showsTitle: true, dateStyle: 'day', ...wording, date })
 
-  it('shows the day in English date formats', () => {
+  it('writes one title line on every layout', () => {
     expect(copyOf({ date: new Date(2026, 11, 4) })).toEqual({
       kicker: 'Day 04',
       number: '4',
       caption: 'December',
-      dayLabel: 'Dec 04',
-      footer: '04 Dec 2026',
+      dayLabel: 'Day 04',
+      footer: 'Day 04',
       special: null,
     })
   })
 
-  it('shows the weekday outside 1 to 24 December', () => {
-    expect(copyOf({ date: new Date(2026, 10, 24) })).toEqual({
+  it('writes the date in the picked style', () => {
+    const date = new Date(2026, 11, 4)
+    const titles = ADVENT_DATE_STYLES.map(
+      (dateStyle) => copyOf({ date, dateStyle }).kicker,
+    )
+    expect(titles).toEqual(['Day 04', 'Dec 04', '4 December', ''])
+  })
+
+  it('shows the weekday for the day style outside 1 to 24 December', () => {
+    expect(copyOf({ date: new Date(2026, 10, 24) })).toMatchObject({
       kicker: 'Tuesday',
       number: '24',
       caption: 'November',
-      dayLabel: 'Nov 24',
-      footer: '24 Nov 2026',
-      special: null,
     })
+    expect(copyOf({ date: new Date(2026, 10, 24), dateStyle: 'short' }).kicker).toBe(
+      'Nov 24',
+    )
   })
 
-  it('names St Nicholas and Christmas Eve', () => {
-    expect(copyOf({ date: new Date(2026, 11, 6) })).toMatchObject({
-      kicker: 'St Nicholas',
-      dayLabel: 'St Nicholas',
-      footer: 'St Nicholas',
+  it('names St Nicholas and Christmas Eve in every date style', () => {
+    for (const dateStyle of ADVENT_DATE_STYLES) {
+      expect(copyOf({ date: new Date(2026, 11, 6), dateStyle })).toMatchObject({
+        kicker: 'St Nicholas',
+        dayLabel: 'St Nicholas',
+        footer: 'St Nicholas',
+        special: 'st-nicholas',
+      })
+      expect(copyOf({ date: new Date(2026, 11, 24), dateStyle })).toMatchObject({
+        kicker: 'Christmas Eve',
+        special: 'christmas-eve',
+      })
+    }
+  })
+
+  it('drops the whole title line when the title is off', () => {
+    expect(copyOf({ date: new Date(2026, 11, 6), showsTitle: false })).toEqual({
+      kicker: '',
+      number: '6',
+      caption: 'December',
+      dayLabel: '',
+      footer: '',
       special: 'st-nicholas',
     })
-    expect(copyOf({ date: new Date(2026, 11, 24) })).toMatchObject({
-      kicker: 'Christmas Eve',
-      special: 'christmas-eve',
-    })
+    expect(
+      copyOf({ date: new Date(2026, 11, 7), count: 'countdown', showsTitle: false }),
+    ).toMatchObject({ kicker: '', number: '18', caption: 'days' })
   })
 
   it('counts down to Christmas, singular on the last day', () => {
@@ -74,6 +105,13 @@ describe('adventCopy', () => {
       number: '1',
       caption: 'day',
     })
+  })
+
+  it('keeps the countdown title whatever the date style', () => {
+    expect(
+      copyOf({ date: new Date(2026, 11, 7), count: 'countdown', dateStyle: 'number' })
+        .kicker,
+    ).toBe('Christmas in')
   })
 
   it('keeps the special day for the ornament while counting down', () => {
@@ -102,10 +140,19 @@ describe('adventCopy', () => {
       (_day, index) => new Date(2026, 10, index + 1),
     )
     const texts = days.flatMap((date) =>
-      (['day', 'countdown'] as const).flatMap((count) => {
-        const { special: _special, ...copy } = copyOf({ date, count })
-        return Object.values(copy)
-      }),
+      ADVENT_COUNTS.flatMap((count) =>
+        ADVENT_DATE_STYLES.flatMap((dateStyle) =>
+          [true, false].flatMap((showsTitle) => {
+            const { special: _special, ...copy } = copyOf({
+              date,
+              count,
+              dateStyle,
+              showsTitle,
+            })
+            return Object.values(copy)
+          }),
+        ),
+      ),
     )
     expect(texts.filter((text) => /advent/i.test(text))).toEqual([])
   })

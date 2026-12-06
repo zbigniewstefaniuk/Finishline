@@ -37,7 +37,7 @@ import {
 } from '~/domain/sticker-data'
 import { MAX_SECONDARY_STATS, statsFor, type Workout } from '~/domain/workout'
 import { paletteColors } from '~/sticker/advent-drawing'
-import { ChoiceChips } from './choice-chips'
+import { ChoiceChips, OnOffChips } from './choice-chips'
 import type { EditorAction } from './editor-state'
 import { FieldRow, blurOnEnter } from './field-row'
 
@@ -83,17 +83,10 @@ export const PALETTE_LABELS = {
   berry: 'Berry',
 } as const satisfies Record<AdventPalette, string>
 
-const TYPEFACE_LABELS = {
+export const TYPEFACE_LABELS = {
   sans: 'Sans',
   serif: 'Serif',
 } as const satisfies Record<AdventTypeface, string>
-
-const CUT_OUT_CHOICES = ['on', 'off'] as const
-
-const CUT_OUT_LABELS = {
-  on: 'On',
-  off: 'Off',
-} as const satisfies Record<(typeof CUT_OUT_CHOICES)[number], string>
 
 function chipHint({ isFull, missing }: { isFull: boolean; missing: string[] }) {
   if (isFull) return 'Three stats is the most that fits on the sticker.'
@@ -239,12 +232,10 @@ export function AdventOptionsSection({
         <InkField ink={ink} hasSeparator dispatch={dispatch} />
       ) : (
         <FieldRow label="Cut-out edge" hasSeparator>
-          <ChoiceChips
-            values={CUT_OUT_CHOICES}
-            labels={CUT_OUT_LABELS}
-            value={advent.hasOutline ? 'on' : 'off'}
+          <OnOffChips
+            isOn={advent.hasOutline}
             label="Cut-out edge"
-            onChange={(choice) => set({ hasOutline: choice === 'on' })}
+            onChange={(hasOutline) => set({ hasOutline })}
           />
         </FieldRow>
       )}
